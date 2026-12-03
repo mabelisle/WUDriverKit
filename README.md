@@ -1,6 +1,8 @@
 # WUDriverKit
 
 [![CI](https://github.com/mabelisle/WUDriverKit/actions/workflows/ci.yml/badge.svg)](https://github.com/mabelisle/WUDriverKit/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/mabelisle/WUDriverKit/actions/workflows/codeql.yml/badge.svg)](https://github.com/mabelisle/WUDriverKit/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/mabelisle/WUDriverKit/badge)](https://scorecard.dev/viewer/?uri=github.com/mabelisle/WUDriverKit)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Build and maintain a driver library for a laptop model, straight from Microsoft, ready to import into an offline SCCM or any other deployment tool.
@@ -134,7 +136,7 @@ Every run writes a log under `Logs` in the program folder, with full error detai
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately as described in [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
