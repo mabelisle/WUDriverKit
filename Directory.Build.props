@@ -3,8 +3,8 @@
   <!-- Shared by every project under this folder. Each .csproj still sets its own Version. -->
   <PropertyGroup>
     <Product>WUDriverKit</Product>
-    <Authors>mabelisle</Authors>
-    <Copyright>Copyright (c) 2026 mabelisle</Copyright>
+    <Authors>Marc-Andre Belisle</Authors>
+    <Copyright>Copyright (c) 2026 Marc-Andre Belisle</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/mabelisle/wudriverkit</PackageProjectUrl>
     <RepositoryUrl>https://github.com/mabelisle/wudriverkit</RepositoryUrl>
