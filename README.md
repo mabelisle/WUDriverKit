@@ -51,9 +51,25 @@ A package only enters the library when:
 - Administrator rights only for two things, both on the reference laptop: downloading through the Windows Update Agent, and installing from the library. Scanning, checking, and downloading from another PC need none.
 - Internet access to Windows Update / the Update Catalog from the PC that checks and downloads. The reference laptop can stay offline.
 
+## Download
+
+Get the latest `WUDriverKit-<version>-win-x64.zip` from [Releases](https://github.com/mabelisle/WUDriverKit/releases/latest) and extract it anywhere. It holds `WUDriverKit.exe` (the app), `WUDriverKit.Cli.exe` (the command line) and a `WUDriverKit` folder with everything they need; keep the three together.
+
+To check the download, compare its hash with `SHA256SUMS.txt` from the same release:
+
+```powershell
+Get-FileHash .\WUDriverKit-*-win-x64.zip -Algorithm SHA256
+```
+
+Each zip also carries a signed build-provenance attestation, proving it was built by this repository's release workflow from the tagged source: `gh attestation verify <zip> --repo mabelisle/WUDriverKit`.
+
+### Windows SmartScreen
+
+The executables are not code-signed, so the first launch may show **Windows protected your PC**. Choose **More info**, then **Run anyway**. If the zip itself is blocked, open its **Properties** and tick **Unblock** before extracting, or run `Unblock-File` on it. Organisations that only allow signed software can build from source (below) and sign with their own certificate.
+
 ## Getting started
 
-1. Copy the `WUDriverKit` folder to the reference laptop, run `WUDriverKit.exe` and choose **New library from this PC**. Offline is fine, and better: see the help.
+1. Copy the extracted folder to the reference laptop, run `WUDriverKit.exe` and choose **New library from this PC**. Offline is fine, and better: see the help.
 2. On an online PC, open the library, **Check > Windows Update (all devices)**, tick rows, **Download checked from Windows Update**.
 3. Optionally **Check > Catalog** and download what is newer there.
 4. On the laptop, as administrator: **Install checked from library**, then rescan and see what Windows Update still offers.
@@ -84,6 +100,8 @@ Without arguments the CLI shows a menu. Without `--library` it uses `Library\<Ma
 ## Building
 
 Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download) on Windows.
+
+`./publish.ps1` produces the same layout as the release zip under `publish/`.
 
 ```powershell
 dotnet test                                                   # unit tests (xUnit)

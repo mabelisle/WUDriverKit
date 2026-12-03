@@ -10,7 +10,11 @@
 # Measured 2026-09-21: both start from there and load hostfxr/coreclr from the subfolder; logs stay in WUDriverKit\Logs.
 #
 # publish\Library holds the user's libraries and is never touched.
-param([string]$Output = (Join-Path $PSScriptRoot 'publish'))
+# -Version stamps both exes (the release workflow passes the tag's version); without it the projects' own Version is used.
+param(
+    [string]$Output = (Join-Path $PSScriptRoot 'publish'),
+    [string]$Version = ''
+)
 
 $ErrorActionPreference = 'Stop'
 $folder = Join-Path $Output 'WUDriverKit'
@@ -22,9 +26,12 @@ $running = Get-Process WUDriverKit, WUDriverKit.Cli -ErrorAction SilentlyContinu
     Where-Object { -not $_.Path -or $_.Path.StartsWith($outputFull, [StringComparison]::OrdinalIgnoreCase) }
 if ($running) { throw "WUDriverKit is open (pid $($running.Id -join ', ')). Close it first; publishing over a running exe fails with 'access denied'." }
 
-dotnet publish (Join-Path $PSScriptRoot 'src\WUDriverKit.App') -c Release -o $folder --nologo -v q
+$versionArgs = @()
+if ($Version) { $versionArgs = @("-p:Version=$Version") }
+
+dotnet publish (Join-Path $PSScriptRoot 'src\WUDriverKit.App') -c Release -o $folder --nologo -v q @versionArgs
 if ($LASTEXITCODE -ne 0) { throw 'Publishing the app failed.' }
-dotnet publish (Join-Path $PSScriptRoot 'src\WUDriverKit') -c Release -o $folder --nologo -v q
+dotnet publish (Join-Path $PSScriptRoot 'src\WUDriverKit') -c Release -o $folder --nologo -v q @versionArgs
 if ($LASTEXITCODE -ne 0) { throw 'Publishing the CLI failed.' }
 
 function New-Launcher([string]$name) {

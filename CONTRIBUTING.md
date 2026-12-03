@@ -35,6 +35,12 @@ dotnet test
 
 Do not commit anything under `Library/`, `Logs/`, `Bundles/` or `publish/`, nor real driver packages.
 
+## Releasing (maintainers)
+
+1. Move the `[Unreleased]` entries in [CHANGELOG.md](CHANGELOG.md) under a new version heading, and set `<Version>` in both `src/WUDriverKit.App` and `src/WUDriverKit` project files to match.
+2. Merge that to `main`, then tag it: `git tag v0.3.0 && git push origin v0.3.0`.
+3. The **Release** workflow tests, publishes, zips, writes `SHA256SUMS.txt`, attests the build and creates the GitHub Release with that changelog section as its notes. A tag with a hyphen (`v0.3.0-rc.1`) makes a pre-release. Running the workflow by hand from the Actions tab is a dry run: it uploads the zip as a workflow artifact and creates no release.
+
 ## Licence
 
 By contributing you agree that your contributions are licensed under the [MIT License](LICENSE).
