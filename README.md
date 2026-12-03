@@ -69,6 +69,14 @@ Each zip also carries a signed build-provenance attestation, proving it was buil
 
 The executables are not code-signed, so the first launch may show **Windows protected your PC**. Choose **More info**, then **Run anyway**. If the zip itself is blocked, open its **Properties** and tick **Unblock** before extracting, or run `Unblock-File` on it. Organisations that only allow signed software can build from source (below) and sign with their own certificate.
 
+### Code signing policy
+
+Code signing of the release executables is being set up with free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). Until a release says it is signed, the SmartScreen note above applies.
+
+- Only builds made by this repository's [release workflow](.github/workflows/release.yml) from a tagged commit are signed; nothing built on a personal machine is.
+- Committers and reviewers: [members of this repository](https://github.com/mabelisle/WUDriverKit/graphs/contributors). Approver for each signing request: the owner, [Marc-Andre Belisle](https://github.com/mabelisle).
+- Privacy: WUDriverKit does not send information to any networked system except Microsoft's Windows Update and Update Catalog services, and only when the user asks it to check or download drivers (see the note at the top of this page). It has no telemetry.
+
 ## Getting started
 
 1. Copy the extracted folder to the reference laptop, run `WUDriverKit.exe` and choose **New library from this PC**. Offline is fine, and better: see the help.
