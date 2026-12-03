@@ -2,6 +2,8 @@
 
 Thanks for helping. Bug reports, measurements from real hardware and pull requests are all welcome.
 
+Taking part means following the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Reporting a problem
 
 Open an issue with the **Bug report** form. The most useful things to attach:
