@@ -6,8 +6,8 @@
     <Authors>Marc-Andre Belisle</Authors>
     <Copyright>Copyright (c) 2026 Marc-Andre Belisle</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/mabelisle/wudriverkit</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/mabelisle/wudriverkit</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/mabelisle/WUDriverKit</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/mabelisle/WUDriverKit</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <Deterministic>true</Deterministic>
   </PropertyGroup>

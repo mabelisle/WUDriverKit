@@ -18,7 +18,7 @@ Security problems go through the process in [SECURITY.md](SECURITY.md), not a pu
 You need Windows 10 or 11 x64 and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```powershell
-git clone https://github.com/mabelisle/wudriverkit.git
+git clone https://github.com/mabelisle/WUDriverKit.git
 cd wudriverkit
 dotnet build WUDriverKit.slnx
 dotnet test

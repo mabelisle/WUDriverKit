@@ -1,6 +1,6 @@
 # WUDriverKit
 
-[![CI](https://github.com/mabelisle/wudriverkit/actions/workflows/ci.yml/badge.svg)](https://github.com/mabelisle/wudriverkit/actions/workflows/ci.yml)
+[![CI](https://github.com/mabelisle/WUDriverKit/actions/workflows/ci.yml/badge.svg)](https://github.com/mabelisle/WUDriverKit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Build and maintain a driver library for a laptop model, straight from Microsoft, ready to import into an offline SCCM or any other deployment tool.
