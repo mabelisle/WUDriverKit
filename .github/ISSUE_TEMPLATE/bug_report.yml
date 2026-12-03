@@ -1,0 +1,57 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. For a security problem, use the process in SECURITY.md instead of this form.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: front-end
+    attributes:
+      label: Where
+      options:
+        - Desktop app
+        - Command line
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: WUDriverKit version
+      description: Right-click WUDriverKit\WUDriverKit.dll > Properties > Details > Product version, or the commit you built from.
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version and build of the PC running the tool
+      placeholder: Windows 11 24H2, build 26100
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Laptop model and Windows release of the library
+      placeholder: Dell Latitude 3450, Windows 11 24H2
+  - type: dropdown
+    id: admin
+    attributes:
+      label: Was the tool running as administrator?
+      options:
+        - "No"
+        - "Yes"
+        - Not sure
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Attach the log from `Logs` in the program folder, or paste the relevant part. Remove anything you consider private, such as computer names.
+      render: text

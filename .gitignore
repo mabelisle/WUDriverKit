@@ -1,0 +1,30 @@
+# Build output
+bin/
+obj/
+publish/
+artifacts/
+TestResults/
+*.binlog
+
+# User data and run output at the repository root: libraries, downloaded drivers, bundles, logs.
+# Anchored with a leading slash: src/WUDriverKit.Core/Library/ is source code.
+/Library/
+/Logs/
+/Bundles/
+
+# Legacy PowerShell tool, kept locally only as a reference
+/legacy/
+
+# IDE and OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Local Claude Code settings
+.claude/settings.local.json

@@ -1,0 +1,20 @@
+<Project>
+
+  <!-- Shared by every project under this folder. Each .csproj still sets its own Version. -->
+  <PropertyGroup>
+    <Product>WUDriverKit</Product>
+    <Authors>mabelisle</Authors>
+    <Copyright>Copyright (c) 2026 mabelisle</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/mabelisle/wudriverkit</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/mabelisle/wudriverkit</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <!-- Reproducible paths in CI builds (GitHub Actions sets GITHUB_ACTIONS=true). -->
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+</Project>

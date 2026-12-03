@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WUDriverKit.Core/WUDriverKit.Core.csproj" />
+    <Project Path="src/WUDriverKit/WUDriverKit.csproj" />
+    <Project Path="src/WUDriverKit.App/WUDriverKit.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WUDriverKit.Tests/WUDriverKit.Tests.csproj" />
+  </Folder>
+</Solution>

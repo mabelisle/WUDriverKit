@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>WUDriverKit.App</RootNamespace>
+    <AssemblyName>WUDriverKit</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <SelfContained>true</SelfContained>
+    <!--
+      Published as a folder, not a single file. Measured 2026-09-21: security software scans a new 134 MB single-file exe
+      for 13-18 s before Windows runs it, on the first launch of every build and with nothing on screen; the folder build
+      shows its first window in about 2 s because the runtime files are Microsoft's and already known to the scanner.
+      ReadyToRun was measured too: no gain.
+    -->
+    <PublishSingleFile>false</PublishSingleFile>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <Version>0.2.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The help window shows the same text GitHub does. -->
+    <EmbeddedResource Include="..\..\docs\HELP.md" LogicalName="HELP.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WUDriverKit.Core\WUDriverKit.Core.csproj" />
+  </ItemGroup>
+
+</Project>
