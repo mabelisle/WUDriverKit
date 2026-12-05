@@ -76,7 +76,8 @@ public sealed class FetchTests : IDisposable
         var body = Encoding.UTF8.GetBytes(Inf);
         var digest = Convert.ToBase64String(SHA1.HashData(body));
         var store = new LibraryStore(_root);
-        var service = new FetchService(new FakePublisher(digest), new PackageBuilder(new FakeCabs(), _ => []), new HttpClient(new FakeCdn(body)));
+        using var http = new HttpClient(new FakeCdn(body));
+        var service = new FetchService(new FakePublisher(digest), new PackageBuilder(new FakeCabs(), _ => []), http);
 
         var outcome = await service.RunAsync(store, Devices, [Row()], _ => { });
 
@@ -94,7 +95,8 @@ public sealed class FetchTests : IDisposable
         var body = Encoding.UTF8.GetBytes(Inf);
         var wrong = Convert.ToBase64String(SHA1.HashData(Encoding.UTF8.GetBytes("something else")));
         var store = new LibraryStore(_root);
-        var service = new FetchService(new FakePublisher(wrong), new PackageBuilder(new FakeCabs(), _ => []), new HttpClient(new FakeCdn(body)));
+        using var http = new HttpClient(new FakeCdn(body));
+        var service = new FetchService(new FakePublisher(wrong), new PackageBuilder(new FakeCabs(), _ => []), http);
 
         var outcome = await service.RunAsync(store, Devices, [Row()], _ => { });
 
@@ -131,7 +133,8 @@ public sealed class FetchTests : IDisposable
     {
         var body = Encoding.UTF8.GetBytes(Win11OnlyInf);
         var store = Server2022Library();
-        var service = new FetchService(new FakePublisher(Convert.ToBase64String(SHA1.HashData(body))), new PackageBuilder(new FakeCabs(), _ => []), new HttpClient(new FakeCdn(body)));
+        using var http = new HttpClient(new FakeCdn(body));
+        var service = new FetchService(new FakePublisher(Convert.ToBase64String(SHA1.HashData(body))), new PackageBuilder(new FakeCabs(), _ => []), http);
 
         var outcome = await service.RunAsync(store, Devices, [Row()], _ => { });
 
@@ -147,7 +150,8 @@ public sealed class FetchTests : IDisposable
         var body = Encoding.UTF8.GetBytes(Win11OnlyInf.Replace("%Intel% = Intel, NTamd64.10.0.1..22000, NTamd64.10.0...22000", "%Intel% = Intel, NTamd64.10.0...17763, NTamd64.10.0...22000")
             .Replace("[Intel.NTamd64.10.0.1..22000]", "[Intel.NTamd64.10.0...17763]"));
         var store = Server2022Library();
-        var service = new FetchService(new FakePublisher(Convert.ToBase64String(SHA1.HashData(body))), new PackageBuilder(new FakeCabs(), _ => []), new HttpClient(new FakeCdn(body)));
+        using var http = new HttpClient(new FakeCdn(body));
+        var service = new FetchService(new FakePublisher(Convert.ToBase64String(SHA1.HashData(body))), new PackageBuilder(new FakeCabs(), _ => []), http);
 
         var outcome = await service.RunAsync(store, Devices, [Row()], _ => { });
 
@@ -161,7 +165,8 @@ public sealed class FetchTests : IDisposable
         var body = Encoding.UTF8.GetBytes(Inf);
         var digest = Convert.ToBase64String(SHA1.HashData(body));
         var store = new LibraryStore(_root);
-        var service = new FetchService(new FakePublisher(digest), new PackageBuilder(new FakeCabs(), _ => []), new HttpClient(new FakeCdn(body)));
+        using var http = new HttpClient(new FakeCdn(body));
+        var service = new FetchService(new FakePublisher(digest), new PackageBuilder(new FakeCabs(), _ => []), http);
 
         var outcome = await service.RunAsync(store, Devices, [Row(), Row() with { InstanceId = @"PCI\Y", DeviceName = "Second GPU" }], _ => { });
 
