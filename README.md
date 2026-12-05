@@ -109,14 +109,47 @@ Without arguments the CLI shows a menu. Without `--library` it uses `Library\<Ma
 
 ## Building
 
-Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download) on Windows.
+### Install the .NET 10 SDK on Windows
 
-`./publish.ps1` produces the same layout as the release zip under `publish/`.
+In PowerShell, run `dotnet --list-sdks`. If `dotnet` is not recognized or the list does not include a `10.0.x` SDK, install the SDK (not just the runtime):
 
 ```powershell
-dotnet test                                                   # unit tests (xUnit)
-dotnet publish src/WUDriverKit.App -c Release -o publish/WUDriverKit   # the app
-dotnet publish src/WUDriverKit -c Release -o publish/WUDriverKit       # the CLI, into the same folder (they share the runtime files)
+winget install --id Microsoft.DotNet.SDK.10 --exact --source winget
+```
+
+If WinGet is unavailable, use the Windows x64 **SDK installer** on the [.NET 10 download page](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). After installing, close and reopen your terminal and run `dotnet --list-sdks` again. If `dotnet` is still not recognized but `C:\Program Files\dotnet\dotnet.exe` exists, try `& "$env:ProgramFiles\dotnet\dotnet.exe" --list-sdks`. If the full path works, check that the `dotnet` directory is on your `PATH`.
+
+### Test, publish, and run
+
+Open PowerShell in the cloned WUDriverKit folder (the one containing `WUDriverKit.slnx`). To test changes on `dev` instead of the default branch, first run:
+
+```powershell
+git fetch origin
+git switch dev
+git pull --ff-only origin dev
+```
+
+Build and run the xUnit tests:
+
+```powershell
+dotnet test .\WUDriverKit.slnx -c Release
+```
+
+Then publish and launch the desktop app:
+
+```powershell
+.\publish.ps1
+.\publish\WUDriverKit.exe
+```
+
+`publish.ps1` builds both the desktop app and CLI into the same layout as the release ZIP. To copy the build to another PC, keep `publish\WUDriverKit.exe`, `publish\WUDriverKit.Cli.exe`, and the `publish\WUDriverKit\` subfolder together.
+
+If PowerShell policy blocks the script, you can publish the projects directly. This puts both executables inside the runtime folder, without the top-level launchers:
+
+```powershell
+dotnet publish .\src\WUDriverKit.App -c Release -o .\publish\WUDriverKit
+dotnet publish .\src\WUDriverKit -c Release -o .\publish\WUDriverKit
+.\publish\WUDriverKit\WUDriverKit.exe
 ```
 
 The result is a folder rather than a single exe on purpose: security software scans a new 130 MB single-file exe for 10 to 20 seconds before Windows runs it, with nothing on screen. The folder build starts in about two seconds.
