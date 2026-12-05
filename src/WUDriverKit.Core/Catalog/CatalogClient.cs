@@ -10,6 +10,7 @@ public sealed record CatalogResult(string UpdateId, string Title, string Product
     public bool IsDriver => Classification.StartsWith("Drivers", StringComparison.OrdinalIgnoreCase);
 }
 
+/// <summary>A page of Microsoft Update Catalog results and the Catalog's reported pagination information.</summary>
 /// <param name="Empty">The Catalog answered with its page shell but neither results nor a "no results" notice: it could not
 /// handle the query (non-ASCII characters, braced GUIDs). Not the same as "nothing found".</param>
 /// <param name="Total">The result count the Catalog prints. It caps result sets at 1000 *before* sorting, so a capped
