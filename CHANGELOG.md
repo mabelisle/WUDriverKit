@@ -6,6 +6,20 @@ Each release's section becomes its GitHub Release notes, so add it before pushin
 
 ## [Unreleased]
 
+## [0.2.1]
+
+Maintenance release. Driver handling and library and bundle formats are unchanged.
+
+### Added
+
+- Weekly Windows builds and tests, even when there are no new commits.
+- CodeQL scanning and OpenSSF Scorecard checks for the repository.
+
+### Changed
+
+- Updated the .NET test dependencies and pinned the GitHub Actions dependencies to specific commits.
+- Expanded the Windows build instructions to cover .NET SDK installation, NuGet restore troubleshooting, testing, and publishing.
+
 ## [0.2.0] - 2026-12-03
 
 First public release.
@@ -21,5 +35,6 @@ First public release.
 - Supersedence: older packages moved to `History\Superseded`, never deleted. Remove from library moves a package to `History\Removed`.
 - SCCM bundle export with `Drivers.html`, `Drivers.csv`, an ADD / REMOVE / KEEP list against the previous export and a SHA-256 `manifest.json`; `verify` checks a copied bundle.
 
-[Unreleased]: https://github.com/mabelisle/WUDriverKit/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/mabelisle/WUDriverKit/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/mabelisle/WUDriverKit/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/mabelisle/WUDriverKit/releases/tag/v0.2.0
