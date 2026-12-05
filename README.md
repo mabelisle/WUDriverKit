@@ -154,6 +154,24 @@ dotnet publish .\src\WUDriverKit -c Release -o .\publish\WUDriverKit
 
 The result is a folder rather than a single exe on purpose: security software scans a new 130 MB single-file exe for 10 to 20 seconds before Windows runs it, with nothing on screen. The folder build starts in about two seconds.
 
+### Troubleshoot NuGet restore errors (NU1100)
+
+If restore cannot resolve both test packages (such as xUnit) and `Microsoft.*.Runtime.win-x64` packs, check the NuGet sources from the repository folder:
+
+```powershell
+dotnet nuget list source
+```
+
+On a personal build machine that uses the public NuGet feed, add it if missing, or enable it if listed as disabled (use the name shown by `list source`):
+
+```powershell
+dotnet nuget add source https://api.nuget.org/v3/index.json --name nuget.org
+# Or, if the existing nuget.org source is disabled:
+dotnet nuget enable source nuget.org
+```
+
+Run `dotnet restore .\WUDriverKit.slnx` again before testing or publishing. If the source is already enabled and restore still fails, run `dotnet restore .\WUDriverKit.slnx --verbosity normal` to see which config files and feeds it uses. On a managed machine, use the approved NuGet feed rather than overriding source policy.
+
 ## How it is built
 
 | Project | Role |
