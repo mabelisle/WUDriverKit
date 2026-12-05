@@ -19,17 +19,19 @@ public sealed record WindowsTarget(string Product, string Label, string Release,
         // Build 20348 exists only as Server 2022 (Windows 10 21H2 is 19044): a library scanned before the installation type
         // was recorded (the Edge Gateway 5200) is still recognised. 17763 and 26100 are shared with client releases and stay Client.
         var server = installationType.Equals("Server", StringComparison.OrdinalIgnoreCase) || (installationType.Length == 0 && number == 20348);
-        var (product, label) = server switch
-        {
-            true when number >= 26100 => ("Server2025", "Windows Server 2025"),
-            true when number >= 20348 => ("Server2022", "Windows Server 2022"),
-            true when number >= 17763 => ("Server2019", "Windows Server 2019"),
-            true => ("Server", "Windows Server"),
-            false when number >= 22000 || number == 0 => ("Win11", "Windows 11"),
-            false => ("Win10", "Windows 10"),
-        };
+        var (product, label) = server
+            ? ServerProduct(number)
+            : number is 0 or >= 22000 ? ("Win11", "Windows 11") : ("Win10", "Windows 10");
         return new WindowsTarget(product, label, release, build, server);
     }
+
+    private static (string Product, string Label) ServerProduct(int build) => build switch
+    {
+        >= 26100 => ("Server2025", "Windows Server 2025"),
+        >= 20348 => ("Server2022", "Windows Server 2022"),
+        >= 17763 => ("Server2019", "Windows Server 2019"),
+        _ => ("Server", "Windows Server"),
+    };
 
     /// <summary>"Windows 11 24H2", for headlines and reports.</summary>
     public string Description => Release.Length > 0 ? $"{Label} {Release}" : Label;
