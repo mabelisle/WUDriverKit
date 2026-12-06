@@ -35,6 +35,7 @@ public sealed record CheckResult
 /// <summary>Compares what Windows Update publishes for the library's hardware with what the library holds.</summary>
 public static class CheckService
 {
+    /// <summary>Compares published driver offers against the devices and packages in the library.</summary>
     /// <param name="retired">Packages in History\Superseded: an update downloaded once and retired is known, not missing.</param>
     public static CheckResult Compare(IReadOnlyList<DeviceRecord> devices, IReadOnlyList<PackageRecord> packages,
         IReadOnlyList<PublishedDriver> published, IReadOnlyList<PackageRecord>? retired = null)

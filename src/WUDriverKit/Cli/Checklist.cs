@@ -34,6 +34,7 @@ public sealed record ChecklistItem(string Text, string Detail, bool Checked, lon
 /// <summary>Console checklist: arrows move, space toggles, A toggles all, Enter confirms, Esc cancels.</summary>
 public static class Checklist
 {
+    /// <summary>Displays an interactive checklist and waits for the user to confirm or cancel.</summary>
     /// <returns>Indexes of the chosen items, or null when cancelled.</returns>
     public static List<int>? Show(string title, IReadOnlyList<ChecklistItem> items)
     {

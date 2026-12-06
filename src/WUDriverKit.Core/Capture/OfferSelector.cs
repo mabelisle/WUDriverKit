@@ -57,6 +57,7 @@ public static partial class OfferSelector
     public static bool IsNewerThan(DriverOffer offer, (string Version, DateTime? Date)? installed) =>
         installed is null || CompareToInstalled(offer, installed.Value) > 0;
 
+    /// <summary>Compares an offer with the installed driver by date when both dates are known, then by version.</summary>
     /// <returns>Positive when the offer is newer than the installed driver, zero when it is the same, negative when older.</returns>
     public static int CompareToInstalled(DriverOffer offer, (string Version, DateTime? Date) installed)
     {
