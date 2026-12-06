@@ -6,14 +6,19 @@ name: Release
 # plus a signed build-provenance attestation (verify with: gh attestation verify <zip> --repo mabelisle/WUDriverKit).
 # The release notes are the tag's section of CHANGELOG.md; the run fails if that section is missing.
 #
-# Running it by hand (workflow_dispatch), or a pull request that changes this file or publish.ps1, is a dry run: it builds
-# and uploads the zip as a workflow artifact only, no release.
+# Running it by hand or opening a pull request that changes release metadata or packaging is a dry run:
+# it builds and uploads the zip as a workflow artifact only, no release.
 
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+*']
   pull_request:
-    paths: ['.github/workflows/release.yml', 'publish.ps1']
+    paths:
+      - '.github/workflows/release.yml'
+      - 'publish.ps1'
+      - 'CHANGELOG.md'
+      - 'src/WUDriverKit.App/WUDriverKit.App.csproj'
+      - 'src/WUDriverKit/WUDriverKit.csproj'
   workflow_dispatch:
 
 permissions:
