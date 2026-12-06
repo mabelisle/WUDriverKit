@@ -84,6 +84,7 @@ public sealed class CatalogCheckService(ICatalogClient client, WindowsTarget? ta
     public Task<CatalogQuery> CheckOneAsync(DeviceRecord device, CatalogQuery? previous, IReadOnlyList<string> queries) =>
         CheckOneAsync(device, "Driver", previous, queries);
 
+    /// <summary>Checks the Update Catalog for entries matching one device and package kind.</summary>
     /// <param name="kind">"Driver" accepts only non-Extension entries; "Extension" only Extension-class ones. Both list the same hardware IDs.</param>
     public Task<CatalogQuery> CheckOneAsync(DeviceRecord device, string kind, CatalogQuery? previous, IReadOnlyList<string> queries)
     {

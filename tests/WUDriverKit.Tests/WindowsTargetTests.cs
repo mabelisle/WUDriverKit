@@ -9,10 +9,13 @@ public sealed class WindowsTargetTests
     [Theory]
     [InlineData("26200", "25H2", "Client", "Win11", "Windows 11")]
     [InlineData("22000", "21H2", "Client", "Win11", "Windows 11")]
+    [InlineData("21999", "21H2", "Client", "Win10", "Windows 10")]
     [InlineData("19045", "22H2", "Client", "Win10", "Windows 10")]
+    [InlineData("", "24H2", "Client", "Win11", "Windows 11")]
     [InlineData("20348", "21H2", "Server", "Server2022", "Windows Server 2022")]
     [InlineData("26100", "24H2", "Server", "Server2025", "Windows Server 2025")]
     [InlineData("17763", "1809", "Server", "Server2019", "Windows Server 2019")]
+    [InlineData("14393", "1607", "Server", "Server", "Windows Server")]
     [InlineData("26100", "24H2", "", "Win11", "Windows 11")]   // a library saved before the installation type was recorded
     [InlineData("20348", "21H2", "", "Server2022", "Windows Server 2022")]   // build 20348 exists only as Server 2022 (the Edge Gateway 5200 library, scanned before the type was recorded)
     public void Product_comes_from_build_and_installation_type(string build, string release, string type, string product, string label)

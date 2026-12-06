@@ -11,6 +11,7 @@ public static class CatalogVerifier
 {
     private static readonly string[] Algorithms = ["SHA256", "SHA1"];
 
+    /// <summary>Checks whether the files in a driver package are covered by its catalogs.</summary>
     /// <returns>Files that are not covered by any catalog in the package; empty when the package is intact.</returns>
     public static List<string> FindUncoveredFiles(string packageFolder)
     {

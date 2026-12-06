@@ -61,6 +61,7 @@ public sealed class PackageBuilder(ICabExtractor cabs, Func<string, List<string>
 
     private const int MaxNameLength = 60;
 
+    /// <summary>Stages a driver payload and adds or reuses its package in the library without modifying the source folder.</summary>
     /// <returns>The package, and whether it was new (false when the same package was already in the library).</returns>
     public (PackageRecord Package, bool IsNew) Build(LibraryStore store, PackageSeed seed, string payloadFolder)
     {
