@@ -108,5 +108,6 @@ Front ends:
 
 ## Conventions
 
+- **Always work from the `dev` branch**, never on `main` (the user's rule, 2026-12-07). Before the first edit of a session, check the current branch and `git switch dev` if it is anything else; `main` only receives merges from `dev` through a pull request.
 - Commits: concise imperative subject, body explaining why. Commit locally; push only when asked. `Library/`, `publish/`, `Logs/`, `bin/`, `obj/` are git-ignored — never stage generated driver data.
 - Edits that contain backslashes or quotes get mangled by bash heredocs on this machine; write a script file (scratchpad) or use the Edit tool rather than inline `python - <<EOF`.
