@@ -11,6 +11,7 @@
     <Window.InputBindings>
         <KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenLibraryCommand}"/>
         <KeyBinding Key="F5" Command="{Binding RescanCommand}"/>
+        <KeyBinding Key="Escape" Command="{Binding StopCommand}"/>
     </Window.InputBindings>
     <DockPanel>
         <Menu DockPanel.Dock="Top" Background="White">
@@ -28,8 +29,10 @@
                 <MenuItem Header="_Windows Update (all devices)" Command="{Binding CheckWindowsUpdateAllCommand}"/>
                 <MenuItem Header="Windows Update (checked rows)" Command="{Binding CheckWindowsUpdateRowCommand}" CommandParameter="checked"/>
                 <Separator/>
-                <MenuItem Header="_Catalog (all rows)" Command="{Binding CheckCatalogAllCommand}"/>
-                <MenuItem Header="Catalog (checked rows)" Command="{Binding CheckCatalogRowCommand}" CommandParameter="checked"/>
+                <MenuItem Header="MS _Catalog (all rows)" Command="{Binding CheckCatalogAllCommand}"/>
+                <MenuItem Header="MS Catalog (checked rows)" Command="{Binding CheckCatalogRowCommand}" CommandParameter="checked"/>
+                <Separator/>
+                <MenuItem Header="_Stop the running check or download" Command="{Binding StopCommand}" InputGestureText="Esc"/>
                 <Separator/>
                 <MenuItem Header="Restart as administrator" Command="{Binding RestartElevatedCommand}"/>
             </MenuItem>
@@ -82,17 +85,17 @@
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button Content="Check WU" Padding="9,3" Margin="6,0,0,0" Command="{Binding CheckWindowsUpdateRowCommand}" CommandParameter="checked" ToolTip="Ask Windows Update about the checked rows"/>
-                    <Button Content="Check Catalog" Padding="9,3" Margin="6,0,14,0" Command="{Binding CheckCatalogRowCommand}" CommandParameter="checked" ToolTip="Search the Catalog for the checked rows"/>
+                    <Button Content="Check MS Catalog" Padding="9,3" Margin="6,0,14,0" Command="{Binding CheckCatalogRowCommand}" CommandParameter="checked" ToolTip="Search the MS Catalog for the checked rows"/>
                     <Button Content="Save checked from laptop" Padding="9,3" Margin="6,0,0,0" Command="{Binding SaveFromLaptopCommand}" CommandParameter="checked" ToolTip="{Binding LaptopOnlyReason}" ToolTipService.ShowOnDisabled="True"/>
                     <Button Content="Download checked from Windows Update" Padding="9,3" Margin="6,0,0,0" Command="{Binding DownloadFromWindowsUpdateCommand}" CommandParameter="checked"/>
-                    <Button Content="Download checked from Catalog" Padding="9,3" Margin="6,0,0,0" Command="{Binding DownloadFromCatalogCommand}" CommandParameter="checked"/>
+                    <Button Content="Download checked from MS Catalog" Padding="9,3" Margin="6,0,0,0" Command="{Binding DownloadFromCatalogCommand}" CommandParameter="checked"/>
                     <Button Content="Install checked from library" Padding="9,3" Margin="6,0,0,0" Command="{Binding InstallFromLibraryCommand}" CommandParameter="checked" ToolTip="{Binding LaptopOnlyReason}" ToolTipService.ShowOnDisabled="True"/>
                     <Button Content="Remove checked from library" Padding="9,3" Margin="6,0,0,0" Command="{Binding RemoveFromLibraryCommand}" CommandParameter="checked"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
                     <ProgressBar Width="160" Height="14" Margin="0,0,8,0" Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}"
                                  IsIndeterminate="{Binding ProgressKnown, Converter={StaticResource Not}}" Visibility="{Binding IsBusy, Converter={StaticResource Vis}}"/>
-                    <Button Content="Stop" Padding="9,2" Margin="0,0,8,0" Command="{Binding StopCommand}" Visibility="{Binding IsBusy, Converter={StaticResource Vis}}" ToolTip="Stop after the current item; what was found so far is kept"/>
+                    <Button Content="Stop" Padding="9,2" Margin="0,0,8,0" Command="{Binding StopCommand}" Visibility="{Binding IsBusy, Converter={StaticResource Vis}}" ToolTip="Stop what is running (Esc). An MS Catalog search and a download keep what they finished so far"/>
                     <TextBlock Text="{Binding ProgressText}" VerticalAlignment="Center" Foreground="#0B5CAD" Margin="0,0,10,0"/>
                     <TextBlock Text="{Binding BusyMessage}" VerticalAlignment="Center" Foreground="#0B5CAD" TextTrimming="CharacterEllipsis" MaxWidth="520"/>
                     <TextBlock Text="{Binding Footer}" VerticalAlignment="Center" Foreground="#666"/>
@@ -133,13 +136,13 @@
             <DataGrid.ContextMenu>
                 <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                     <MenuItem Header="Check Windows Update for this device" Command="{Binding CheckWindowsUpdateRowCommand}" CommandParameter="selected"/>
-                    <MenuItem Header="Search Catalog for this device" Command="{Binding CheckCatalogRowCommand}" CommandParameter="selected"/>
+                    <MenuItem Header="Search MS Catalog for this device" Command="{Binding CheckCatalogRowCommand}" CommandParameter="selected"/>
                     <MenuItem Header="Open Microsoft Update Catalog in browser" Command="{Binding OpenCatalogInBrowserCommand}"/>
-                    <MenuItem Header="Edit Catalog search..." Command="{Binding EditCatalogQueryCommand}"/>
+                    <MenuItem Header="Edit MS Catalog search..." Command="{Binding EditCatalogQueryCommand}"/>
                     <Separator/>
                     <MenuItem Header="Save installed driver to library" Command="{Binding SaveFromLaptopCommand}" CommandParameter="selected" ToolTip="{Binding LaptopOnlyReason}" ToolTipService.ShowOnDisabled="True"/>
                     <MenuItem Header="Download from Windows Update into library" Command="{Binding DownloadFromWindowsUpdateCommand}" CommandParameter="selected"/>
-                    <MenuItem Header="Download from Catalog into library" Command="{Binding DownloadFromCatalogCommand}" CommandParameter="selected"/>
+                    <MenuItem Header="Download from MS Catalog into library" Command="{Binding DownloadFromCatalogCommand}" CommandParameter="selected"/>
                     <MenuItem Header="Install library version on this PC" Command="{Binding InstallFromLibraryCommand}" CommandParameter="selected" ToolTip="{Binding LaptopOnlyReason}" ToolTipService.ShowOnDisabled="True"/>
                     <Separator/>
                     <MenuItem Header="Open package folder" Command="{Binding OpenPackageFolderCommand}"/>

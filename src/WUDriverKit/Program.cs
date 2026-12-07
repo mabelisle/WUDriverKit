@@ -510,10 +510,23 @@ public static class Program
                 .Concat(devices.Select(d => new CatalogQuery { InstanceId = d.InstanceId, DeviceName = d.Name, Query = query, EditedByUser = query.Length > 0, EditedUtc = query.Length > 0 ? DateTime.UtcNow : null })).ToList();
         using var client = new CatalogClient();
         var service = new CatalogCheckService(client, info.Target);
-        var report = new OperationReporter(Log.Info, _ => { }, _ => { });
+        // Ctrl+C stops the search instead of killing the process, so the devices already searched are saved.
+        // A second Ctrl+C is left to Windows and ends the process at once.
+        using var stop = new CancellationTokenSource();
+        ConsoleCancelEventHandler onCtrlC = (_, e) =>
+        {
+            if (stop.IsCancellationRequested) return;
+            e.Cancel = true;
+            stop.Cancel();
+            Log.Info("Stopping the MS Catalog search; results so far are kept. Press Ctrl+C again to quit at once.");
+        };
+        Console.CancelKeyPress += onCtrlC;
+        var report = new OperationReporter(Log.Info, _ => { }, _ => { }, stop.Token);
         var targets = devices.Select(d => new CatalogTarget(d, "Driver"))
             .Concat(devices.Where(d => d.Extensions.Count > 0).Select(d => new CatalogTarget(d, "Extension"))).ToList();
-        var updated = service.CheckAsync(targets, existing, report).GetAwaiter().GetResult();
+        List<CatalogQuery> updated;
+        try { updated = service.CheckAsync(targets, existing, report).GetAwaiter().GetResult(); }
+        finally { Console.CancelKeyPress -= onCtrlC; }
         var merged = existing.Where(q => !updated.Any(u => u.Key == q.Key)).Concat(updated).ToList();
         store.SaveCatalogQueries(merged);
         Log.Info("");
@@ -525,12 +538,17 @@ public static class Program
                 : "no match";
             Log.Info($"{q.DeviceName + (q.Kind == "Extension" ? " (ext)" : ""),-50} {(q.EditedByUser ? "user " : "guess")} '{q.Query}'  rows {q.ResultCount} details {q.DetailsRead}/{q.DetailsMatched}  ->  {outcome}");
         }
+        if (stop.IsCancellationRequested)
+        {
+            Log.Info($"Stopped by you: {updated.Count} of {targets.Count} item(s) searched and saved{(fetch ? "; nothing was downloaded" : "")}.");
+            return 1;
+        }
         if (!fetch) return 0;
 
         var rows = DeviceViewBuilder.Build(store).Where(r => r.Status == DeviceStatus.NewerOnCatalog || (r.Status == DeviceStatus.NotInLibrary && r.Catalog is not null))
             .Where(r => devices.Any(d => d.InstanceId.Equals(r.Device.InstanceId, StringComparison.OrdinalIgnoreCase))).ToList();
         Log.Info("");
-        Log.Info($"Downloading {rows.Count} Catalog driver(s)...");
+        Log.Info($"Downloading {rows.Count} MS Catalog driver(s)...");
         var bar = new ProgressBar();
         var result = new LibraryOperations(store).FetchFromCatalogAsync(rows, new OperationReporter(
             line => { bar.Clear(); Log.Info(line); },

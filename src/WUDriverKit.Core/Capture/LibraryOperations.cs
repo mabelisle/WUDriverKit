@@ -94,7 +94,7 @@ public sealed class LibraryOperations(LibraryStore store)
         store.SaveCatalogQueries(merged);
         var matched = updated.Count(q => q.Match is not null);
         var failed = updated.Count(q => q.LastError.Length > 0);
-        report.Status($"Catalog: {updated.Count} item(s) searched, {matched} matched, {updated.Count - matched - failed} without a match, {failed} failed." +
+        report.Status($"MS Catalog: {updated.Count} item(s) searched, {matched} matched, {updated.Count - matched - failed} without a match, {failed} failed." +
                       (report.Cancel.IsCancellationRequested ? " Stopped by you; results so far are kept." : ""));
         return merged;
     }
@@ -133,7 +133,7 @@ public sealed class LibraryOperations(LibraryStore store)
         {
             // Extension rows of one device share the device's Catalog search; the match belongs to the row that shows it.
             var match = row.Catalog is null ? null : row.CatalogQuery?.Match;
-            if (match is null) skipped.Add($"{row.Name}: no Catalog match yet (Check > Catalog, or right-click > Search Catalog for this device)");
+            if (match is null) skipped.Add($"{row.Name}: no MS Catalog match yet (Check > MS Catalog, or right-click > Search MS Catalog for this device)");
             else if (row.Held is not null && row.Held.UpdateIds.Contains(match.UpdateId, StringComparer.OrdinalIgnoreCase))
                 skipped.Add($"{row.Name}: the library already holds {match.Version}");
             else ready.Add(row);

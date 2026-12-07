@@ -55,7 +55,7 @@ public sealed class DeviceRowViewModel(DeviceView view) : INotifyPropertyChanged
     public string Status => View.Status switch
     {
         DeviceStatus.NewerOnWindowsUpdate => "newer on Windows Update",
-        DeviceStatus.NewerOnCatalog => "newer on Catalog",
+        DeviceStatus.NewerOnCatalog => "newer on MS Catalog",
         DeviceStatus.NewerInLibrary => "newer in library",
         DeviceStatus.NotInLibrary => "not in library",
         DeviceStatus.UpToDate => "up to date",

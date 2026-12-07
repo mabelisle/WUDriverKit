@@ -6,6 +6,15 @@ Each release's section becomes its GitHub Release notes, so add it before pushin
 
 ## [Unreleased]
 
+### Added
+
+- Stop a running check or download with the Esc key or Check > Stop the running check or download, as well as the Stop button.
+- `WUDriverKit.Cli.exe catalog`: Ctrl+C stops the search and saves the devices already searched (exit code 1); a second Ctrl+C quits at once.
+
+### Changed
+
+- Menus, buttons and messages say "MS Catalog" where they said "Catalog", so the Microsoft Update Catalog is not mistaken for a driver's signed catalog file. Stored values, file names and the `catalog` CLI verb are unchanged.
+
 ## [0.2.1]
 
 Maintenance release. Driver handling and library and bundle formats are unchanged.

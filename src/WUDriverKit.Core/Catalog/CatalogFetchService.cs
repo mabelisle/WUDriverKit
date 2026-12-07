@@ -82,12 +82,12 @@ public sealed class CatalogFetchService(ICatalogClient client, PackageBuilder pa
     private static void Verify(CatalogFile file, string path)
     {
         var expected = file.Sha256Base64.Length > 0 ? file.Sha256Base64 : file.Sha1Base64;
-        if (expected.Length == 0) throw new InvalidOperationException("The Catalog gave no checksum for the file; refusing an unverifiable download.");
+        if (expected.Length == 0) throw new InvalidOperationException("The MS Catalog gave no checksum for the file; refusing an unverifiable download.");
         var bytes = Convert.FromBase64String(expected);
         using var stream = File.OpenRead(path);
         var actual = bytes.Length == 32 ? SHA256.HashData(stream) : SHA1.HashData(stream);
         if (!actual.AsSpan().SequenceEqual(bytes))
-            throw new InvalidOperationException("The downloaded file does not match the checksum the Catalog published for it.");
+            throw new InvalidOperationException("The downloaded file does not match the checksum the MS Catalog published for it.");
         Log.Detail($"checksum verified ({(bytes.Length == 32 ? "SHA-256" : "SHA-1")}) for {Path.GetFileName(path)}");
     }
 

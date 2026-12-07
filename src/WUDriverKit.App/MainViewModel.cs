@@ -219,11 +219,11 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
                       (q.NewerReleaseRows > 0 ? $", {q.NewerReleaseRows} left out as for a newer Windows release only" : "") + $", {q.DetailsRead} details read)");
                 if (v.Catalog is not null && q.Match is { } cm)
                     lines.Add($"                 {(cm.IsHardwareIdMatch ? "model-specific build (lists this exact hardware ID)" : "generic build (lists a compatible ID only)")}" +
-                              (q.Alternate is { } alt ? $"  ·  also found: {(alt.IsHardwareIdMatch ? "model-specific" : "generic")} {alt.Version} ({alt.Date:yyyy-MM-dd}) via {alt.MatchedHardwareId}{(alt.IsHardwareIdMatch ? "; Windows would install that one first" : "; Edit Catalog search to prefer the newest")}" : ""));
-                lines.Add($"                 {how}{(q.IgnoreRelease ? "  ·  Windows release ignored (entries for newer releases kept)" : "")}  ·  right-click > Edit Catalog search to change it");
+                              (q.Alternate is { } alt ? $"  ·  also found: {(alt.IsHardwareIdMatch ? "model-specific" : "generic")} {alt.Version} ({alt.Date:yyyy-MM-dd}) via {alt.MatchedHardwareId}{(alt.IsHardwareIdMatch ? "; Windows would install that one first" : "; Edit MS Catalog search to prefer the newest")}" : ""));
+                lines.Add($"                 {how}{(q.IgnoreRelease ? "  ·  Windows release ignored (entries for newer releases kept)" : "")}  ·  right-click > Edit MS Catalog search to change it");
             }
             else
-                lines.Add("MS Catalog       not searched yet  ·  Check > Catalog, or right-click > Search Catalog for this device");
+                lines.Add("MS Catalog       not searched yet  ·  Check > MS Catalog, or right-click > Search MS Catalog for this device");
             if (v.StatusDetail.Length > 0) { lines.Add(""); lines.Add("Status           " + v.StatusDetail); }
             lines.Add("");
             lines.Add("Hardware IDs     " + string.Join("   ", d.HardwareIds));
@@ -311,7 +311,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         // Fills in metadata older package.json files lack (fingerprint, per-INF hardware IDs); a one-time cost per package.
         LibraryTidy.Refresh(store);
         var info = store.LoadInfo();
-        status($"Opening {name}: comparing devices, library, Windows Update and Catalog...");
+        status($"Opening {name}: comparing devices, library, Windows Update and MS Catalog...");
         var views = DeviceViewBuilder.Build(store).OrderBy(v => v.Status).ThenBy(v => v.Class).ThenBy(v => v.Device.Name).ThenBy(v => v.Kind).ToList();
         return (info, views);
     }

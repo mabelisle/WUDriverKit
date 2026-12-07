@@ -48,7 +48,7 @@ internal sealed class CatalogThrottledException(TimeSpan? retryAfter)
 /// longer be available" (seen 2026-09-23 on the Edge Gateway 5200 library, three Intel chipset entries). The entry is
 /// skipped, not the device.
 /// </summary>
-public sealed class CatalogEntryGoneException(string updateId) : Exception($"The Catalog no longer has entry {updateId} (its details page says it may no longer be available).")
+public sealed class CatalogEntryGoneException(string updateId) : Exception($"The MS Catalog no longer has entry {updateId} (its details page says it may no longer be available).")
 {
     public string UpdateId { get; } = updateId;
 }
@@ -137,14 +137,14 @@ public sealed class CatalogClient : ICatalogClient, IDisposable
             catch (TaskCanceledException ex) when (!cancel.IsCancellationRequested) { last = ex; }
             if (attempt < 3) await Task.Delay(TimeSpan.FromSeconds(2 * attempt), cancel);
         }
-        throw new CatalogFormatException($"The Catalog did not answer after 3 attempts: {last?.Message}");
+        throw new CatalogFormatException($"The MS Catalog did not answer after 3 attempts: {last?.Message}");
     }
 
     /// <summary>A captcha or error page must surface as an error, never as an empty result.</summary>
     internal static void Challenge(string html)
     {
         if (Regex.IsMatch(html, @"captcha|Error Number:|encountered an error", RegexOptions.IgnoreCase))
-            throw new CatalogFormatException("The Catalog returned an error or a challenge page instead of results.");
+            throw new CatalogFormatException("The MS Catalog returned an error or a challenge page instead of results.");
     }
 
     internal static CatalogPage ParseSearch(string html)
@@ -155,14 +155,14 @@ public sealed class CatalogClient : ICatalogClient, IDisposable
         {
             if (html.Contains("ctl00_catalogBody_ResultsHeaderTable", StringComparison.Ordinal))
                 return new CatalogPage([], 0, 0, Empty: true);
-            throw new CatalogFormatException("Unrecognized Catalog search page; refusing to report no results.");
+            throw new CatalogFormatException("Unrecognized MS Catalog search page; refusing to report no results.");
         }
 
         var results = new List<CatalogResult>();
         foreach (Match row in rows)
         {
             var cells = Regex.Matches(row.Groups[2].Value, @"<td\b[^>]*>(.*?)</td>", RegexOptions.Singleline);
-            if (cells.Count < 7) throw new CatalogFormatException("The Catalog search columns changed.");
+            if (cells.Count < 7) throw new CatalogFormatException("The MS Catalog search columns changed.");
             var id = row.Groups[1].Value;
             var sizeText = Element(row.Value, id + "_originalSize");
             var title = Text(cells[1].Groups[1].Value);
@@ -195,7 +195,7 @@ public sealed class CatalogClient : ICatalogClient, IDisposable
         if (architecture.Length == 0 && Regex.IsMatch(html, @"The update requested could not be found", RegexOptions.IgnoreCase))
             throw new CatalogEntryGoneException(updateId);
         if (architecture.Length == 0)
-            throw new CatalogFormatException($"The details page for {updateId} has no architecture; the Catalog layout may have changed.");
+            throw new CatalogFormatException($"The details page for {updateId} has no architecture; the MS Catalog layout may have changed.");
 
         var ids = new List<string>();
         var start = html.IndexOf("id=\"driverhwIDs\"", StringComparison.Ordinal);
@@ -226,7 +226,7 @@ public sealed class CatalogClient : ICatalogClient, IDisposable
             if (!records.TryGetValue(index, out var record)) records[index] = record = [];
             record[m.Groups[2].Value] = WebUtility.HtmlDecode(m.Groups[3].Value);
         }
-        if (records.Count == 0) throw new CatalogFormatException("No download files were listed; the Catalog download dialog may have changed.");
+        if (records.Count == 0) throw new CatalogFormatException("No download files were listed; the MS Catalog download dialog may have changed.");
 
         var files = new List<CatalogFile>();
         foreach (var record in records.Values)

@@ -54,7 +54,7 @@ public sealed partial class MainViewModel
         SaveFromLaptopCommand = new RelayCommand(p => SaveFromLaptop(Targets(p)), p => CanActOnLaptop && !IsBusy && Targets(p).Count > 0);
         DownloadFromWindowsUpdateCommand = new RelayCommand(p => DownloadFromWindowsUpdate(Targets(p)), p => HasLibrary && !IsBusy && Targets(p).Count > 0);
         RestartElevatedCommand = new RelayCommand(RestartElevated, () => !IsAdministrator && HasLibrary && !IsBusy);
-        StopCommand = new RelayCommand(() => { _cancel?.Cancel(); BusyMessage = "Stopping after the current item..."; Notify(nameof(CanStop)); }, () => CanStop);
+        StopCommand = new RelayCommand(() => { _cancel?.Cancel(); BusyMessage = "Stopping..."; Notify(nameof(CanStop)); }, () => CanStop);
         CheckCatalogAllCommand = new RelayCommand(() => CheckCatalog(CatalogTargets(Rows.Select(r => r.View))), () => HasLibrary && !IsBusy);
         CheckCatalogRowCommand = new RelayCommand(p => CheckCatalog(CatalogTargets(Targets(p))), p => !IsBusy && Targets(p).Count > 0);
         OpenCatalogInBrowserCommand = new RelayCommand(OpenCatalogInBrowser, () => GetCatalogBrowserUri() is not null);
@@ -119,7 +119,7 @@ public sealed partial class MainViewModel
         rows.Select(v => new CatalogTarget(v.Device, v.Kind)).DistinctBy(t => t.Device.InstanceId + "|" + t.Kind).ToList();
 
     private void CheckCatalog(List<CatalogTarget> targets) =>
-        _ = RunAsync($"Searching the Catalog for {targets.Count} item(s)",
+        _ = RunAsync($"Searching the MS Catalog for {targets.Count} item(s)",
             report => new LibraryOperations(_store!).CheckCatalogAsync(targets, report),
             _ => Load(_store!));
 
@@ -148,7 +148,7 @@ public sealed partial class MainViewModel
         var answer = EditQuery(s.View, _info.Target);
         if (answer is not { } a) return;
         new LibraryOperations(_store!).SetCatalogQuery(s.View.Device, a.Query, a.PreferNewest, s.View.Kind, a.IgnoreRelease);
-        Log.Info(a.Query.Length > 0 ? $"Catalog search string for {s.View.Name} set to '{a.Query}'." : $"Catalog search string for {s.View.Name} cleared; the tool will guess.");
+        Log.Info(a.Query.Length > 0 ? $"MS Catalog search string for {s.View.Name} set to '{a.Query}'." : $"MS Catalog search string for {s.View.Name} cleared; the tool will guess.");
         if (a.SearchNow) CheckCatalog(CatalogTargets([s.View]));
         else Load(_store!);
     }
@@ -183,7 +183,7 @@ public sealed partial class MainViewModel
     }
 
     private void DownloadFromCatalog(List<DeviceView> rows) =>
-        _ = RunAsync($"Downloading {rows.Count} driver(s) from the Catalog",
+        _ = RunAsync($"Downloading {rows.Count} driver(s) from the MS Catalog",
             report => new LibraryOperations(_store!).FetchFromCatalogAsync(rows, report),
             outcome => Finish(outcome));
 

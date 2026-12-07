@@ -650,7 +650,7 @@ public sealed class CatalogTests
 
         await service.CheckAsync(targets, [], report);
 
-        Assert.Equal(["[1/2] Catalog: Realtek USB GbE Family Controller", "[2/2] Catalog: Realtek USB GbE Family Controller"], statuses.Where(s => s.StartsWith('[')));
+        Assert.Equal(["[1/2] MS Catalog: Realtek USB GbE Family Controller", "[2/2] MS Catalog: Realtek USB GbE Family Controller"], statuses.Where(s => s.StartsWith('[')));
     }
 
     [Fact]
