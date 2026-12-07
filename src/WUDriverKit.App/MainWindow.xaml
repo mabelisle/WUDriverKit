@@ -57,7 +57,11 @@
         <!-- other-PC banner -->
         <Border DockPanel.Dock="Top" Background="#FFF4CE" BorderBrush="#E0C060" BorderThickness="0,0,0,1" Padding="10,6"
                 Visibility="{Binding ShowOtherPcBanner, Converter={StaticResource Vis}}">
-            <TextBlock Text="{Binding OtherPcBanner}" TextWrapping="Wrap"/>
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Use this PC" Padding="9,3" Margin="10,0,0,0" VerticalAlignment="Center" Command="{Binding RescanCommand}"
+                        Visibility="{Binding CanAdoptThisPc, Converter={StaticResource Vis}}" ToolTip="Rescan this PC so the library follows it; the packages in the library are not touched"/>
+                <TextBlock Text="{Binding OtherPcBanner}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </DockPanel>
         </Border>
 
         <!-- filter chips -->

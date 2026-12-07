@@ -8,6 +8,7 @@ Each release's section becomes its GitHub Release notes, so add it before pushin
 
 ### Added
 
+- Use a library on another computer of the same model: the banner offers "Use this PC", which rescans it so the library follows that computer name and save and install work there. `scan --library <path>` does the same from the CLI.
 - Stop a running check or download with the Esc key or Check > Stop the running check or download, as well as the Stop button.
 - `WUDriverKit.Cli.exe catalog`: Ctrl+C stops the search and saves the devices already searched (exit code 1); a second Ctrl+C quits at once.
 

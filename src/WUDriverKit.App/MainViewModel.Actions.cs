@@ -39,7 +39,9 @@ public sealed partial class MainViewModel
     public bool CanActOnLaptop => HasLibrary && IsThisPc;
 
     /// <summary>Why a laptop-only action is greyed, for tooltips.</summary>
-    public string LaptopOnlyReason => !HasLibrary ? "Open a library first." : IsThisPc ? "" : "Only on the laptop this library was scanned on.";
+    public string LaptopOnlyReason => !HasLibrary ? "Open a library first." : IsThisPc ? ""
+        : CanAdoptThisPc ? "This PC is the same model under another computer name: choose Use this PC in the yellow banner (or File > Rescan this PC) first."
+        : "Only on the laptop this library was scanned on, or another computer of the same model.";
 
     public int ProgressPercent { get => _progressPercent; private set { _progressPercent = value; Notify(); } }
     public string ProgressText { get => _progressText; private set { _progressText = value; Notify(); } }

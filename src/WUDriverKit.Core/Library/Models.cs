@@ -25,8 +25,11 @@ public sealed record LibraryInfo
     /// recorded is trusted on any PC of the same model; its next scan records the name and settles it.
     /// </summary>
     public bool IsSameMachine(LibraryInfo other) =>
-        Model.Equals(other.Model, StringComparison.OrdinalIgnoreCase)
+        IsSameModel(other)
         && (MachineName.Length == 0 || MachineName.Equals(other.MachineName, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Another computer of the type this library was built for: the same model, whatever its computer name.</summary>
+    public bool IsSameModel(LibraryInfo other) => Model.Equals(other.Model, StringComparison.OrdinalIgnoreCase);
 
     public bool MachineNameKnown => MachineName.Length > 0;
 }

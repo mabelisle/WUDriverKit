@@ -25,6 +25,15 @@ public sealed class ScanService(IMachineInfo machine, IPnpInventory pnp, IWindow
             info = info with { ComputerHardwareIds = detected.ComputerHardwareIds };
         if (info.MachineName.Length == 0)
             info = info with { MachineName = detected.MachineName };
+        // A scan from another computer of the same model replaces the saved devices with this computer's, so the name
+        // follows the scan: it must say whose installed versions the library shows. Another model's library is left alone,
+        // and so is one whose model is unknown: two computers that report no model are not known to be alike.
+        else if (detected.MachineName.Length > 0 && info.Model.Length > 0 && info.IsSameModel(detected)
+                 && !info.MachineName.Equals(detected.MachineName, StringComparison.OrdinalIgnoreCase))
+        {
+            status($"This library was last scanned on {info.MachineName}; it now follows {detected.MachineName}, the same model.");
+            info = info with { MachineName = detected.MachineName };
+        }
         store.SaveInfo(info);
 
         status("Reading devices...");

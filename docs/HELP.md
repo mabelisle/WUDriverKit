@@ -79,6 +79,8 @@ After every download the library is tidied: a package that another package fully
 
 Copy the whole library folder (or keep it on a USB drive or a share) and open it with **File > Open library**. A yellow banner says the library belongs to another PC. Checks and downloads work as usual; rescan, save from laptop and install are unavailable because they need the laptop.
 
+**Another computer of the same model.** A library is for a computer type, not for one machine. When the PC has the same model as the library but another computer name, the banner says so and offers **Use this PC** (the same as **File > Rescan this PC**). After you confirm, the PC is rescanned: the saved devices and installed versions become this PC's, the library follows this computer name, and save from laptop and install work here. The packages in the library are not touched. Opened again on the first laptop, the library offers the same choice there.
+
 ## Importing into SCCM
 
 Each folder under `Drivers` and `Firmware` is one complete, signed driver package, named `Class - Provider - Name - Version`. Import them with the SCCM driver import wizard. Folder names never contain update IDs, so a package keeps its name for as long as it exists. Packages retired by a newer one are under `History\Superseded`, which tells you what to remove from SCCM. A bundle export with an explicit add / remove / keep list is planned.
