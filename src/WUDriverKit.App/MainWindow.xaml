@@ -21,6 +21,8 @@
                 <Separator/>
                 <MenuItem Header="_Rescan this PC" Command="{Binding RescanCommand}" InputGestureText="F5"/>
                 <Separator/>
+                <MenuItem Header="_Import driver from folder..." Command="{Binding ImportFromFolderCommand}" ToolTip="Add a driver you already have on disk (an extracted vendor download) to the library"/>
+                <Separator/>
                 <MenuItem Header="_Export SCCM bundle..." Command="{Binding ExportBundleCommand}"/>
                 <Separator/>
                 <MenuItem Header="E_xit" Click="Exit_Click"/>

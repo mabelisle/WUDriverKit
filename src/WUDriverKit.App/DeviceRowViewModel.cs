@@ -44,6 +44,8 @@ public sealed class DeviceRowViewModel(DeviceView view) : INotifyPropertyChanged
     {
         "Laptop" or "DriverStore" => "Laptop",
         "WindowsUpdate" => "Windows Update",
+        "Catalog" => "MS Catalog",
+        "Folder" => "Folder (imported)",
         "" => "",
         var other => other,
     };

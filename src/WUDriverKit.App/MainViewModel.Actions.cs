@@ -30,6 +30,7 @@ public sealed partial class MainViewModel
     public RelayCommand DownloadFromCatalogCommand { get; private set; } = null!;
     public RelayCommand InstallFromLibraryCommand { get; private set; } = null!;
     public RelayCommand ExportBundleCommand { get; private set; } = null!;
+    public RelayCommand ImportFromFolderCommand { get; private set; } = null!;
     public RelayCommand RemoveFromLibraryCommand { get; private set; } = null!;
 
     /// <summary>Set by the window: shows the query dialog for a row and returns (query, searchNow), or null when cancelled.</summary>
@@ -64,6 +65,7 @@ public sealed partial class MainViewModel
         DownloadFromCatalogCommand = new RelayCommand(p => DownloadFromCatalog(Targets(p)), p => HasLibrary && !IsBusy && Targets(p).Count > 0);
         InstallFromLibraryCommand = new RelayCommand(p => InstallFromLibrary(Targets(p)), p => CanActOnLaptop && !IsBusy && Targets(p).Any(v => v.Held is not null));
         ExportBundleCommand = new RelayCommand(ExportBundle, () => HasLibrary && !IsBusy);
+        ImportFromFolderCommand = new RelayCommand(ImportFromFolder, () => HasLibrary && !IsBusy);
         RemoveFromLibraryCommand = new RelayCommand(p => RemoveFromLibrary(Targets(p)), p => HasLibrary && !IsBusy && Targets(p).Any(v => v.Held is not null));
     }
 
@@ -97,6 +99,16 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Builds the SCCM bundle from the active packages into a folder the user picks; the import itself stays manual.</summary>
+    private void ImportFromFolder()
+    {
+        if (_store is null) return;
+        var folder = PickFolder?.Invoke("Select the folder that holds the driver (its .inf file, or subfolders with one driver each)");
+        if (folder is null) return;
+        _ = RunAsync($"Importing drivers from {folder}",
+            report => Task.Run(() => new LibraryOperations(_store!).ImportFromFolder(folder, report)),
+            outcome => Finish(outcome));
+    }
+
     private void ExportBundle()
     {
         if (_store is null) return;

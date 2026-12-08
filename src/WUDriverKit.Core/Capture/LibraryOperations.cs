@@ -233,6 +233,13 @@ public sealed class LibraryOperations(LibraryStore store)
         return (removed, skipped);
     }
 
+    /// <summary>From any PC: adds the drivers found in a folder the user chose (an extracted vendor download).</summary>
+    public ActionOutcome ImportFromFolder(string folder, OperationReporter report)
+    {
+        var outcome = new ImportService(Packages).Run(store, folder, report.Status, report.Cancel);
+        return outcome with { Retired = Tidy(report) };
+    }
+
     /// <summary>On the laptop itself: copies the rows' installed drivers out of the driver store.</summary>
     public ActionOutcome SaveFromLaptop(IReadOnlyList<DeviceView> rows, OperationReporter report)
     {

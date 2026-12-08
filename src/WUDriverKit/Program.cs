@@ -92,6 +92,8 @@ public static class Program
                 return InspectInfs(args[0]);
             case "rows":
                 return Rows(Option(args, "--library"));
+            case "import" when args.Length > 0:
+                return Import(Option(args, "--library"), args[0]);
             case "remove" when args.Length > 0:
                 return Remove(Option(args, "--library"), args[0]);
             case "export":
@@ -112,6 +114,7 @@ public static class Program
                 Console.WriteLine("                               --fetch downloads what you pick (--all: every newer one; --device: that device's)");
                 Console.WriteLine("  catalog [--device <text>] [--query <q>] [--fetch]");
                 Console.WriteLine("                               search the Update Catalog; --query sets the search string of the --device given");
+                Console.WriteLine("  import <folder>              add the drivers found in a folder (an extracted vendor download) that serve the library's devices");
                 Console.WriteLine("  remove <text>                take the one package whose folder name contains <text> out of the library (moved to History\\Removed)");
                 Console.WriteLine("  export [--to <folder>]       build the SCCM bundle: one folder per package, index, ADD/REMOVE/KEEP list, manifest");
                 Console.WriteLine("  verify <bundle folder>       check a copied bundle: every file against the manifest, every package as Windows will");
@@ -585,6 +588,21 @@ public static class Program
             Log.Info(ex.Message);
             return 1;
         }
+    }
+
+    /// <summary>Adds the drivers found under a folder to the library; exit 1 when one failed or nothing was usable.</summary>
+    private static int Import(string? libraryPath, string folder)
+    {
+        var store = new LibraryStore(libraryPath ?? FindOnlyLibrary());
+        if (!store.Exists) throw new InvalidOperationException($"No library at {store.Root}.");
+        var outcome = new LibraryOperations(store).ImportFromFolder(folder, new OperationReporter(Log.Info, _ => { }, _ => { }));
+        Log.Info("");
+        Log.Info(outcome.Summary);
+        foreach (var p in outcome.Added) Log.Info($"  + {(p.IsFirmware ? "Firmware" : "Drivers")}\\{p.Folder}");
+        foreach (var p in outcome.AlreadyPresent) Log.Info($"  = already in library: {p.Folder}");
+        foreach (var (row, reason) in outcome.Failed) Log.Info($"  ! FAILED {row}: {reason}");
+        foreach (var s in outcome.Skipped) Log.Info($"  skipped {s}");
+        return outcome.Failed.Count > 0 || outcome.Added.Count + outcome.AlreadyPresent.Count == 0 ? 1 : 0;
     }
 
     private static int Remove(string? libraryPath, string text)

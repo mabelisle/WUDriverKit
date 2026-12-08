@@ -33,7 +33,7 @@ Columns:
 
 - **Installed** - what the laptop was running at its last scan. When the library is open on another PC, the header shows the scan date.
 - **Local library** - the version the library holds for this device.
-- **Saved from** - where that package came from: Laptop, WindowsUpdate or Catalog.
+- **Saved from** - where that package came from: Laptop, Windows Update, MS Catalog or Folder (imported).
 - **Windows Update** - the newest version Windows Update publishes for this device.
 - **MS Catalog** - the newest applicable entry found in the Microsoft Update Catalog. A `?` means the result list was cut off at 1000 entries, so a newer one may exist.
 - **Status** - the verdict, explained below.
@@ -72,6 +72,7 @@ Click a row checkbox, then hold Shift and click another checkbox to check or unc
 - **Save installed driver to library** - laptop only. Copies the installed driver from the Windows driver store into the library. Useful for drivers that are published nowhere.
 - **Install library version on this PC** - laptop only, administrator. Runs `pnputil /add-driver /install` on every INF of the package, then rereads the devices. "Added to the driver store, but no device switched to it" means Windows considers its current driver at least as good.
 - **Open package folder**, **Copy hardware IDs** - what they say.
+- **File > Import driver from folder** - for a driver you already have on disk, such as a vendor download that neither Windows Update nor the MS Catalog publishes. Extract it first (the tool reads `.inf` files, not a vendor's `.exe` or `.zip`), then choose the folder that holds the `.inf`, or a folder above several extracted drivers: each folder with an `.inf` becomes one package, with its subfolders. Every driver is verified like a download and refused when it is incomplete, unsigned or cannot install on the library's Windows. A driver for none of the library's devices is skipped. The folder you chose is not changed. Works on any PC.
 
 After every download the library is tidied: a package that another package fully replaces (same INFs, same or newer, same hardware) is moved to `History\Superseded`. Nothing is ever deleted.
 

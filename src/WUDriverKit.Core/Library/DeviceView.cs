@@ -77,7 +77,7 @@ public sealed record DeviceView
     public DeviceStatus Status { get; init; }
     public string StatusDetail { get; init; } = "";
 
-    /// <summary>Laptop, WindowsUpdate or Catalog; empty when nothing is held.</summary>
+    /// <summary>Laptop, WindowsUpdate, Catalog or Folder (imported); empty when nothing is held.</summary>
     public string HeldSource => Held?.Source ?? "";
 
     /// <summary>

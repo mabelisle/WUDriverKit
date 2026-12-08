@@ -100,6 +100,7 @@ WUDriverKit.Cli.exe <verb> [--library <path>]
 | `collect [--all] [--include-preinstalled]` | no | Copy installed third-party drivers from the driver store |
 | `check [--fetch] [--all] [--device <text>] [--verbose]` | no | From any online PC: what Windows Update publishes for the saved hardware IDs, compared with the library; `--fetch` downloads |
 | `catalog [--device <text>] [--query <q>] [--fetch]` | no | Search the Update Catalog for the library's devices |
+| `import <folder>` | no | Add the drivers found in a folder (an extracted vendor download) that serve the library's devices |
 | `rows` | no | The app's rows as text |
 | `tidy` | no | Retire superseded packages |
 | `inf <file-or-folder>` | no | What the INF parser reads, missing files, signature check |
