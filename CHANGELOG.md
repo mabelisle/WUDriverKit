@@ -18,6 +18,16 @@ Each release's section becomes its GitHub Release notes, so add it before pushin
 - An MS Catalog check no longer stops at the second request limit: it waits and resumes each time the limit is reached, until it is done or you press Stop.
 - Menus, buttons and messages say "MS Catalog" where they said "Catalog", so the Microsoft Update Catalog is not mistaken for a driver's signed catalog file. Stored values, file names and the `catalog` CLI verb are unchanged.
 
+## [0.2.2]
+
+Maintenance release. Windows targeting behavior and library and bundle formats are unchanged.
+
+### Changed
+
+- Simplified Windows client and server version classification without changing the supported build thresholds or fallback labels.
+- Added coverage for version boundaries and fallback cases, and disposed HTTP clients created by the fetch tests.
+- Added API documentation and enabled automatic Windows test ZIPs for pull requests that change release metadata.
+
 ## [0.2.1]
 
 Maintenance release. Driver handling and library and bundle formats are unchanged.
@@ -47,6 +57,7 @@ First public release.
 - Supersedence: older packages moved to `History\Superseded`, never deleted. Remove from library moves a package to `History\Removed`.
 - SCCM bundle export with `Drivers.html`, `Drivers.csv`, an ADD / REMOVE / KEEP list against the previous export and a SHA-256 `manifest.json`; `verify` checks a copied bundle.
 
-[Unreleased]: https://github.com/mabelisle/WUDriverKit/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/mabelisle/WUDriverKit/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/mabelisle/WUDriverKit/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/mabelisle/WUDriverKit/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/mabelisle/WUDriverKit/releases/tag/v0.2.0
