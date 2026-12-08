@@ -120,13 +120,14 @@ public sealed class CatalogTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task The_batch_retries_the_throttled_search_once_and_keeps_completed_rows(bool recovers)
+    [InlineData(1)]
+    [InlineData(4)]
+    public async Task The_batch_waits_out_every_limit_and_resumes(int refusals)
     {
         var fake = new FakeCatalog();
-        fake.SearchFailures["interrupted"] = new Queue<Exception>(Enumerable.Range(0, recovers ? 1 : 2)
+        fake.SearchFailures["interrupted"] = new Queue<Exception>(Enumerable.Range(0, refusals)
             .Select(_ => new CatalogThrottledException(null)));
+        fake.SearchFailures["later"] = new Queue<Exception>([new CatalogThrottledException(null)]);
         var second = I225 with { InstanceId = "second" };
         var third = I225 with { InstanceId = "third" };
         var statuses = new List<string>();
@@ -135,11 +136,14 @@ public sealed class CatalogTests
             [Typed(I225, "working"), Typed(second, "interrupted"), Typed(third, "later")],
             new OperationReporter(statuses.Add, _ => { }, _ => { }));
 
-        string[] expected = recovers ? ["working", "interrupted", "interrupted", "later"] : ["working", "interrupted", "interrupted"];
+        // A second limit later in the same run ("later") is waited out too: the run used to stop there.
+        string[] expected = ["working", .. Enumerable.Repeat("interrupted", refusals + 1), "later", "later"];
         Assert.Equal(expected, fake.Searches.Select(s => s.Query));
-        Assert.Equal(recovers ? 3 : 1, results.Count);
-        Assert.Contains(statuses, s => s.Contains("retrying once"));
-        Assert.Equal(!recovers, statuses.Any(s => s.Contains("2 of 3 items")));
+        Assert.Equal(3, results.Count);
+        Assert.All(results, r => Assert.Equal("", r.LastError));
+        Assert.Equal(refusals + 1, statuses.Count(s => s.Contains("then resuming")));
+        Assert.Equal(refusals > 1, statuses.Any(s => s.Contains($"({refusals} times in a row)")));
+        Assert.DoesNotContain(statuses, s => s.Contains("check stopped"));
     }
 
     [Fact]
@@ -149,7 +153,7 @@ public sealed class CatalogTests
         fake.SearchFailures["interrupted"] = new Queue<Exception>([new CatalogThrottledException(TimeSpan.FromMinutes(2))]);
         var second = I225 with { InstanceId = "second" };
         using var cancellation = new CancellationTokenSource();
-        var report = new OperationReporter(s => { if (s.Contains("retrying once")) cancellation.Cancel(); }, _ => { }, _ => { }, cancellation.Token);
+        var report = new OperationReporter(s => { if (s.Contains("then resuming")) cancellation.Cancel(); }, _ => { }, _ => { }, cancellation.Token);
 
         var results = await FastChecks(fake).CheckAsync([new(I225, "Driver"), new(second, "Driver")],
             [Typed(I225, "working"), Typed(second, "interrupted")], report);

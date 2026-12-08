@@ -15,6 +15,7 @@ Each release's section becomes its GitHub Release notes, so add it before pushin
 
 ### Changed
 
+- An MS Catalog check no longer stops at the second request limit: it waits and resumes each time the limit is reached, until it is done or you press Stop.
 - Menus, buttons and messages say "MS Catalog" where they said "Catalog", so the Microsoft Update Catalog is not mistaken for a driver's signed catalog file. Stored values, file names and the `catalog` CLI verb are unchanged.
 
 ## [0.2.1]
