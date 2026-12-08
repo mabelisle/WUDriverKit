@@ -90,7 +90,7 @@ public sealed partial class MainViewModel
             Log.Info($"Removing {packages.Count} package(s) from the library");
             new LibraryOperations(_store).RemoveFromLibrary(rows);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Log.Error(ex);
             MessageBox.Show(ex.Message + "\n\nDetails were written to " + Log.FilePath, "WUDriverKit", MessageBoxButton.OK, MessageBoxImage.Error);
@@ -291,7 +291,7 @@ public sealed partial class MainViewModel
             // Stop on a check: a half-asked question is not an answer, so nothing was saved.
             Log.Info("Stopped; nothing was saved.");
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Log.Error(ex);
             MessageBox.Show(ex.Message + "\n\nDetails were written to " + Log.FilePath, "WUDriverKit", MessageBoxButton.OK, MessageBoxImage.Error);

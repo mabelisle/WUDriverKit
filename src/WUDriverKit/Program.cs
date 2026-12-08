@@ -28,7 +28,7 @@ public static class Program
             Diagnostics.LogEnvironment(args);
             return args.Length == 0 ? Menu() : Run(args[0].ToLowerInvariant(), args[1..]);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Log.Error(ex);
             return 1;
@@ -59,7 +59,7 @@ public static class Program
                     default: Console.WriteLine("Type one of the numbers above."); break;
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 Log.Error(ex);
             }
@@ -303,7 +303,7 @@ public static class Program
 
         List<DriverHistoryEntry> history;
         try { history = new WuaClient().GetUpdateHistory(); }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Log.Detail("update history unavailable: " + ex);
             history = [];
@@ -359,7 +359,7 @@ public static class Program
             Log.Info($"Download path OK: {ticks} progress reading(s), {Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Length} file(s) copied.");
             return 0;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Log.Info($"Download path failed after {ticks} progress reading(s): 0x{ex.HResult:X8} {ex.Message}");
             return 1;
@@ -666,7 +666,7 @@ public static class Program
                 if (files.Length == 1)
                     foreach (var (id, decoration) in inf.HardwareIds) Log.Info($"    {id}  [{decoration}]");
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 failed++;
                 Log.Info($"{Path.GetFileName(file)} | PARSE FAILED: {ex.Message}");

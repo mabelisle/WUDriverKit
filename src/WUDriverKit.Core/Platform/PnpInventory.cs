@@ -114,8 +114,8 @@ public sealed class PnpInventory : IPnpInventory
     [StructLayout(LayoutKind.Sequential)]
     private struct DEVPROPKEY(Guid fmtid, uint pid)
     {
-        public Guid Fmtid = fmtid;
-        public uint Pid = pid;
+        public readonly Guid Fmtid = fmtid;
+        public readonly uint Pid = pid;
     }
 
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]

@@ -112,8 +112,8 @@ public sealed class WuaClient : IWindowsUpdateClient
             {
                 long copied = 0;
                 try { copied = new DirectoryInfo(folder).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length); }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
+                catch (IOException) { /* files are still being written; the next poll counts them */ }
+                catch (UnauthorizedAccessException) { /* same: progress is an estimate, the copy itself reports failure */ }
                 // The expected size is Windows Update's estimate; never claim completion before the copy returns.
                 var percent = expectedBytes > 0 ? (int)Math.Min(99, copied * 100 / expectedBytes) : 0;
                 onProgress(new DownloadProgress(percent, copied, Math.Max(expectedBytes, copied), stage));
@@ -131,7 +131,7 @@ public sealed class WuaClient : IWindowsUpdateClient
             var callback = new IgnoredDownloadCallback();
             job = downloader.BeginDownload(callback, callback, null);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Log.Detail($"async download unavailable for {offer.UpdateId} (0x{ex.HResult:X8} {ex.Message}); using blocking download");
             return downloader.Download();

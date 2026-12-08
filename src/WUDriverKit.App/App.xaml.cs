@@ -30,7 +30,7 @@ public partial class App : Application
         {
             await window.OpenStartupLibraryAsync(startup.Say);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             // An unreadable library must not keep the app from opening: show the empty window and say why.
             Log.Error(ex);

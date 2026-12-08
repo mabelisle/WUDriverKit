@@ -98,7 +98,7 @@ public sealed class ExportTests : IDisposable
     public void The_next_export_lists_what_to_add_remove_and_keep_against_the_previous_one()
     {
         var store = NewLibrary();
-        var kept = AddPackage(store, "System - Intel - Chipset - 1.0", "1.0", "F1");
+        AddPackage(store, "System - Intel - Chipset - 1.0", "1.0", "F1");
         var old = AddPackage(store, "System - Intel - Serial IO - 30.1", "30.1", "F2");
         var gone = AddPackage(store, "System - Intel - Dropped - 5.0", "5.0", "F3");
         var first = Exporter.Export(store, Path.Combine(_root, "Bundles"), now: Day1);

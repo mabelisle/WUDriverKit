@@ -38,7 +38,7 @@ public sealed class CatalogFetchService(ICatalogClient client, PackageBuilder pa
                 var (package, isNew) = packages.Build(store, SeedFor(match, group.Select(r => r.Device.InstanceId), devices), payload);
                 (isNew ? outcome.Added : outcome.AlreadyPresent).Add(package);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 Log.Detail($"catalog fetch failed for {match.UpdateId} '{match.Title}': {ex}");
                 outcome.Failed.Add(new CatalogFetchFailure(group.First(), ex.Message));

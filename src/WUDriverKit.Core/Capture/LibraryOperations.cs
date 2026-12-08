@@ -263,7 +263,7 @@ public sealed class LibraryOperations(LibraryStore store)
 
         List<DriverHistoryEntry> history;
         try { history = new WuaClient().GetUpdateHistory(); }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Log.Detail("update history unavailable: " + ex);
             history = [];

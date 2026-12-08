@@ -153,7 +153,7 @@ public partial class MainWindow : Window
                 Directory.CreateDirectory(Path.GetDirectoryName(File_)!);
                 File.WriteAllText(File_, path);
             }
-            catch (IOException) { }
+            catch (IOException) { /* remembering the last library is a convenience; the app works without it */ }
         }
     }
 }
