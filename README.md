@@ -112,11 +112,13 @@ Without arguments the CLI shows a menu. Without `--library` it uses `Library\<Ma
 
 ### Install the .NET 10 SDK on Windows
 
-In PowerShell, run `dotnet --list-sdks`. If `dotnet` is not recognized or the list does not include a `10.0.x` SDK, install the SDK (not just the runtime):
+In PowerShell, run `dotnet --list-sdks`. If `dotnet` is not recognized or you do not have SDK 10.0.405 or a newer stable .NET 10 SDK, install or update the SDK (not just the runtime). The minimum SDK bundles the .NET 10.0.16 security fixes in self-contained builds.
 
 ```powershell
 winget install --id Microsoft.DotNet.SDK.10 --exact --source winget
 ```
+
+If the SDK is already installed through WinGet, run `winget upgrade --id Microsoft.DotNet.SDK.10 --exact --source winget`.
 
 If WinGet is unavailable, use the Windows x64 **SDK installer** on the [.NET 10 download page](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). After installing, close and reopen your terminal and run `dotnet --list-sdks` again. If `dotnet` is still not recognized but `C:\Program Files\dotnet\dotnet.exe` exists, try `& "$env:ProgramFiles\dotnet\dotnet.exe" --list-sdks`. If the full path works, check that the `dotnet` directory is on your `PATH`.
 
@@ -130,9 +132,10 @@ git switch dev
 git pull --ff-only origin dev
 ```
 
-Build and run the xUnit tests:
+Check the SDK selected by `global.json`, then build and run the xUnit tests:
 
 ```powershell
+dotnet --version
 dotnet test .\WUDriverKit.slnx -c Release
 ```
 
