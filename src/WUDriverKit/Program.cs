@@ -28,7 +28,7 @@ public static class Program
             Diagnostics.LogEnvironment(args);
             return args.Length == 0 ? Menu() : Run(args[0].ToLowerInvariant(), args[1..]);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Log.Error(ex);
             return 1;
@@ -59,7 +59,7 @@ public static class Program
                     default: Console.WriteLine("Type one of the numbers above."); break;
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 Log.Error(ex);
             }
@@ -90,8 +90,15 @@ public static class Program
                 return ProbeDownload();
             case "inf" when args.Length > 0:
                 return InspectInfs(args[0]);
+            case "report":
+                var path = Option(args, "--to") ?? throw new InvalidOperationException("Specify --to <new-file.html>.");
+                AssessmentReport.Save(new LibraryStore(Option(args, "--library") ?? FindOnlyLibrary()), path);
+                Log.Info($"Saved assessment report: {Path.GetFullPath(path)}");
+                return 0;
             case "rows":
                 return Rows(Option(args, "--library"));
+            case "import" when args.Length > 0:
+                return Import(Option(args, "--library"), args[0]);
             case "remove" when args.Length > 0:
                 return Remove(Option(args, "--library"), args[0]);
             case "export":
@@ -112,9 +119,11 @@ public static class Program
                 Console.WriteLine("                               --fetch downloads what you pick (--all: every newer one; --device: that device's)");
                 Console.WriteLine("  catalog [--device <text>] [--query <q>] [--fetch]");
                 Console.WriteLine("                               search the Update Catalog; --query sets the search string of the --device given");
+                Console.WriteLine("  import <folder>              add the drivers found in a folder (an extracted vendor download) that serve the library's devices");
                 Console.WriteLine("  remove <text>                take the one package whose folder name contains <text> out of the library (moved to History\\Removed)");
                 Console.WriteLine("  export [--to <folder>]       build the SCCM bundle: one folder per package, index, ADD/REMOVE/KEEP list, manifest");
                 Console.WriteLine("  verify <bundle folder>       check a copied bundle: every file against the manifest, every package as Windows will");
+                Console.WriteLine("  report --to <new-file.html>  save all rows and check results without copying packages or going online");
                 Console.WriteLine("  rows                         the desktop app's rows as text");
                 Console.WriteLine("  tidy                         retire packages a newer one fully replaces");
                 Console.WriteLine("  inf <file-or-folder>         what the INF parser reads, missing files, signature check");
@@ -300,7 +309,7 @@ public static class Program
 
         List<DriverHistoryEntry> history;
         try { history = new WuaClient().GetUpdateHistory(); }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Log.Detail("update history unavailable: " + ex);
             history = [];
@@ -356,7 +365,7 @@ public static class Program
             Log.Info($"Download path OK: {ticks} progress reading(s), {Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Length} file(s) copied.");
             return 0;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Log.Info($"Download path failed after {ticks} progress reading(s): 0x{ex.HResult:X8} {ex.Message}");
             return 1;
@@ -510,10 +519,23 @@ public static class Program
                 .Concat(devices.Select(d => new CatalogQuery { InstanceId = d.InstanceId, DeviceName = d.Name, Query = query, EditedByUser = query.Length > 0, EditedUtc = query.Length > 0 ? DateTime.UtcNow : null })).ToList();
         using var client = new CatalogClient();
         var service = new CatalogCheckService(client, info.Target);
-        var report = new OperationReporter(Log.Info, _ => { }, _ => { });
+        // Ctrl+C stops the search instead of killing the process, so the devices already searched are saved.
+        // A second Ctrl+C is left to Windows and ends the process at once.
+        using var stop = new CancellationTokenSource();
+        ConsoleCancelEventHandler onCtrlC = (_, e) =>
+        {
+            if (stop.IsCancellationRequested) return;
+            e.Cancel = true;
+            stop.Cancel();
+            Log.Info("Stopping the MS Catalog search; results so far are kept. Press Ctrl+C again to quit at once.");
+        };
+        Console.CancelKeyPress += onCtrlC;
+        var report = new OperationReporter(Log.Info, _ => { }, _ => { }, stop.Token);
         var targets = devices.Select(d => new CatalogTarget(d, "Driver"))
             .Concat(devices.Where(d => d.Extensions.Count > 0).Select(d => new CatalogTarget(d, "Extension"))).ToList();
-        var updated = service.CheckAsync(targets, existing, report).GetAwaiter().GetResult();
+        List<CatalogQuery> updated;
+        try { updated = service.CheckAsync(targets, existing, report).GetAwaiter().GetResult(); }
+        finally { Console.CancelKeyPress -= onCtrlC; }
         var merged = existing.Where(q => !updated.Any(u => u.Key == q.Key)).Concat(updated).ToList();
         store.SaveCatalogQueries(merged);
         Log.Info("");
@@ -525,12 +547,17 @@ public static class Program
                 : "no match";
             Log.Info($"{q.DeviceName + (q.Kind == "Extension" ? " (ext)" : ""),-50} {(q.EditedByUser ? "user " : "guess")} '{q.Query}'  rows {q.ResultCount} details {q.DetailsRead}/{q.DetailsMatched}  ->  {outcome}");
         }
+        if (stop.IsCancellationRequested)
+        {
+            Log.Info($"Stopped by you: {updated.Count} of {targets.Count} item(s) searched and saved{(fetch ? "; nothing was downloaded" : "")}.");
+            return 1;
+        }
         if (!fetch) return 0;
 
         var rows = DeviceViewBuilder.Build(store).Where(r => r.Status == DeviceStatus.NewerOnCatalog || (r.Status == DeviceStatus.NotInLibrary && r.Catalog is not null))
             .Where(r => devices.Any(d => d.InstanceId.Equals(r.Device.InstanceId, StringComparison.OrdinalIgnoreCase))).ToList();
         Log.Info("");
-        Log.Info($"Downloading {rows.Count} Catalog driver(s)...");
+        Log.Info($"Downloading {rows.Count} MS Catalog driver(s)...");
         var bar = new ProgressBar();
         var result = new LibraryOperations(store).FetchFromCatalogAsync(rows, new OperationReporter(
             line => { bar.Clear(); Log.Info(line); },
@@ -567,6 +594,21 @@ public static class Program
             Log.Info(ex.Message);
             return 1;
         }
+    }
+
+    /// <summary>Adds the drivers found under a folder to the library; exit 1 when one failed or nothing was usable.</summary>
+    private static int Import(string? libraryPath, string folder)
+    {
+        var store = new LibraryStore(libraryPath ?? FindOnlyLibrary());
+        if (!store.Exists) throw new InvalidOperationException($"No library at {store.Root}.");
+        var outcome = new LibraryOperations(store).ImportFromFolder(folder, new OperationReporter(Log.Info, _ => { }, _ => { }));
+        Log.Info("");
+        Log.Info(outcome.Summary);
+        foreach (var p in outcome.Added) Log.Info($"  + {(p.IsFirmware ? "Firmware" : "Drivers")}\\{p.Folder}");
+        foreach (var p in outcome.AlreadyPresent) Log.Info($"  = already in library: {p.Folder}");
+        foreach (var (row, reason) in outcome.Failed) Log.Info($"  ! FAILED {row}: {reason}");
+        foreach (var s in outcome.Skipped) Log.Info($"  skipped {s}");
+        return outcome.Failed.Count > 0 || outcome.Added.Count + outcome.AlreadyPresent.Count == 0 ? 1 : 0;
     }
 
     private static int Remove(string? libraryPath, string text)
@@ -630,7 +672,7 @@ public static class Program
                 if (files.Length == 1)
                     foreach (var (id, decoration) in inf.HardwareIds) Log.Info($"    {id}  [{decoration}]");
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 failed++;
                 Log.Info($"{Path.GetFileName(file)} | PARSE FAILED: {ex.Message}");

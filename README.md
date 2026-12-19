@@ -28,7 +28,7 @@ Windows Update already knows the answer. WUDriverKit lets it do the discovery:
 
 - A desktop app (`WUDriverKit.exe`) and a command-line tool (`WUDriverKit.Cli.exe`) over the same engine, in one self-contained folder: copy it, run it, no installation and no .NET needed on the PC.
 - One library folder per laptop model and Windows release. It is plain files (JSON plus driver folders), works from a USB drive or a share, and opens on any PC.
-- One row per device, and per extension INF, comparing what is **installed**, what the **library** holds, what **Windows Update** publishes and what the **Catalog** lists.
+- One row per device, and per extension INF, comparing what is **installed**, what the **library** holds, what **Windows Update** publishes and what the **MS Catalog** lists.
 - One folder per driver, named `Class - Provider - Name - Version`, with stable names that never contain update IDs.
 - Firmware kept separately under `Firmware`.
 - Superseded packages are moved to `History\Superseded`, never deleted, which tells you what to remove from SCCM.
@@ -42,7 +42,7 @@ A package only enters the library when:
 - the package has a catalog, the catalog itself carries a valid signature chaining to a trusted root, and every INF and every referenced file is listed in it, so Windows will not call the driver unsigned;
 - every downloaded file matches the digest the service published for it.
 
-"Doubt is an error": an unrecognised Catalog page, a truncated result list or a hash mismatch is reported as such, never as "no updates".
+"Doubt is an error": an unrecognised MS Catalog page, a truncated result list or a hash mismatch is reported as such, never as "no updates".
 
 "Newer" means driver date first, then version, which is how Windows ranks drivers.
 
@@ -81,8 +81,8 @@ Code signing of the release executables is being set up with free code signing p
 
 1. Copy the extracted folder to the reference laptop, run `WUDriverKit.exe` and choose **New library from this PC**. Offline is fine, and better: see the help.
 2. On an online PC, open the library, **Check > Windows Update (all devices)**, tick rows, **Download checked from Windows Update**.
-3. Optionally **Check > Catalog** and download what is newer there.
-4. On the laptop, as administrator: **Install checked from library**, then rescan and see what Windows Update still offers.
+3. Optionally **Check > MS Catalog** and download what is newer there.
+4. On the laptop, as administrator: **Install checked from library**, review the package list, disk space and restart advisories before confirming, then rescan and see what Windows Update still offers.
 5. Import the folders under `Drivers` and `Firmware` into SCCM.
 
 The full guide is in [docs/HELP.md](docs/HELP.md), also available in the app under **Help** (F1).
@@ -100,6 +100,8 @@ WUDriverKit.Cli.exe <verb> [--library <path>]
 | `collect [--all] [--include-preinstalled]` | no | Copy installed third-party drivers from the driver store |
 | `check [--fetch] [--all] [--device <text>] [--verbose]` | no | From any online PC: what Windows Update publishes for the saved hardware IDs, compared with the library; `--fetch` downloads |
 | `catalog [--device <text>] [--query <q>] [--fetch]` | no | Search the Update Catalog for the library's devices |
+| `import <folder>` | no | Add the drivers found in a folder (an extracted vendor download) that serve the library's devices |
+| `report --to <new-file.html>` | no | Save the full assessment from a library without going online or copying packages (File > Export assessment report) |
 | `rows` | no | The app's rows as text |
 | `tidy` | no | Retire superseded packages |
 | `inf <file-or-folder>` | no | What the INF parser reads, missing files, signature check |
@@ -111,11 +113,13 @@ Without arguments the CLI shows a menu. Without `--library` it uses `Library\<Ma
 
 ### Install the .NET 10 SDK on Windows
 
-In PowerShell, run `dotnet --list-sdks`. If `dotnet` is not recognized or the list does not include a `10.0.x` SDK, install the SDK (not just the runtime):
+In PowerShell, run `dotnet --list-sdks`. If `dotnet` is not recognized or you do not have SDK 10.0.405 or a newer stable .NET 10 SDK, install or update the SDK (not just the runtime). The minimum SDK bundles the .NET 10.0.16 security fixes in self-contained builds.
 
 ```powershell
 winget install --id Microsoft.DotNet.SDK.10 --exact --source winget
 ```
+
+If the SDK is already installed through WinGet, run `winget upgrade --id Microsoft.DotNet.SDK.10 --exact --source winget`.
 
 If WinGet is unavailable, use the Windows x64 **SDK installer** on the [.NET 10 download page](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). After installing, close and reopen your terminal and run `dotnet --list-sdks` again. If `dotnet` is still not recognized but `C:\Program Files\dotnet\dotnet.exe` exists, try `& "$env:ProgramFiles\dotnet\dotnet.exe" --list-sdks`. If the full path works, check that the `dotnet` directory is on your `PATH`.
 
@@ -129,9 +133,10 @@ git switch dev
 git pull --ff-only origin dev
 ```
 
-Build and run the xUnit tests:
+Check the SDK selected by `global.json`, then build and run the xUnit tests:
 
 ```powershell
+dotnet --version
 dotnet test .\WUDriverKit.slnx -c Release
 ```
 
@@ -187,7 +192,7 @@ Every run writes a log under `Logs` in the program folder, with full error detai
 
 ## Status and limits
 
-- Works today: scan, rescan with diff, Windows Update and Catalog checks, downloads from both, save from laptop, install from library, supersedence.
+- Works today: scan, rescan with diff, Windows Update and MS Catalog checks, downloads from both, save from laptop, install from library, supersedence.
 - Also built: the SCCM bundle export with an explicit ADD / REMOVE / KEEP list (CLI `export` and `verify`), and remove from library.
 - Not built yet: marking accessory packages (a dock's driver) apart from the model's.
 - x64 only. Windows 11 is what it is used on; Windows 10 should work.

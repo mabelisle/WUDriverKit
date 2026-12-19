@@ -34,7 +34,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         Log.InfoSink = line => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => { LogLines.Add(line); LogChanged?.Invoke(); });
         OpenLibraryCommand = new RelayCommand(OpenLibrary, () => !IsBusy);
         NewLibraryCommand = new RelayCommand(NewLibrary, () => !IsBusy);
-        RescanCommand = new RelayCommand(() => RunScan(_store!.Root), () => !IsBusy && _store is not null && IsThisPc);
+        RescanCommand = new RelayCommand(Rescan, () => !IsBusy && _store is not null && (IsThisPc || CanAdoptThisPc));
         OpenFolderCommand = new RelayCommand(() => { if (_store is not null) OpenInExplorer(_store.Root); }, () => _store is not null);
         OpenPackageFolderCommand = new RelayCommand(() =>
         {
@@ -83,6 +83,11 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     }
 
     public bool IsThisPc => _info is not null && _info.IsSameMachine(_thisPc);
+    /// <summary>
+    /// This PC is the library's model under another computer name: a second laptop of the same type. A rescan makes the
+    /// library follow it (ScanService records the name), which is what turns the laptop-only actions on here.
+    /// </summary>
+    public bool CanAdoptThisPc => _info is { Model.Length: > 0 } && !IsThisPc && _info.IsSameModel(_thisPc);
     public bool ShowOtherPcBanner => _store is not null && (!IsThisPc || !_info!.MachineNameKnown);
     public string OtherPcBanner
     {
@@ -94,6 +99,9 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
             if (!_info.MachineNameKnown)
                 return $"This library was scanned by an older version that did not record the laptop's computer name. This PC is a {_thisPc.Manufacturer} {_thisPc.Model} ({_thisPc.MachineName}), " +
                        "the same model, so it is treated as the laptop: if it is, run File > Rescan this PC once to record the name; if it is not, do not use the laptop-only actions here.";
+            if (CanAdoptThisPc)
+                return $"Library for {_info.Manufacturer} {_info.Model}, scanned on {_info.MachineName}. This PC ({_thisPc.MachineName}) is the same model. " +
+                       $"Installed versions are from {when} on {_info.MachineName}; to save from this PC or install on it, choose Use this PC, which rescans it.";
             return $"Library for {_info.Manufacturer} {_info.Model} ({_info.MachineName}). This PC is {_thisPc.Manufacturer} {_thisPc.Model} ({_thisPc.MachineName}). " +
                    $"Installed versions are from {when}; rescan, save from laptop and install are unavailable here.";
         }
@@ -219,11 +227,11 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
                       (q.NewerReleaseRows > 0 ? $", {q.NewerReleaseRows} left out as for a newer Windows release only" : "") + $", {q.DetailsRead} details read)");
                 if (v.Catalog is not null && q.Match is { } cm)
                     lines.Add($"                 {(cm.IsHardwareIdMatch ? "model-specific build (lists this exact hardware ID)" : "generic build (lists a compatible ID only)")}" +
-                              (q.Alternate is { } alt ? $"  ·  also found: {(alt.IsHardwareIdMatch ? "model-specific" : "generic")} {alt.Version} ({alt.Date:yyyy-MM-dd}) via {alt.MatchedHardwareId}{(alt.IsHardwareIdMatch ? "; Windows would install that one first" : "; Edit Catalog search to prefer the newest")}" : ""));
-                lines.Add($"                 {how}{(q.IgnoreRelease ? "  ·  Windows release ignored (entries for newer releases kept)" : "")}  ·  right-click > Edit Catalog search to change it");
+                              (q.Alternate is { } alt ? $"  ·  also found: {(alt.IsHardwareIdMatch ? "model-specific" : "generic")} {alt.Version} ({alt.Date:yyyy-MM-dd}) via {alt.MatchedHardwareId}{(alt.IsHardwareIdMatch ? "; Windows would install that one first" : "; Edit MS Catalog search to prefer the newest")}" : ""));
+                lines.Add($"                 {how}{(q.IgnoreRelease ? "  ·  Windows release ignored (entries for newer releases kept)" : "")}  ·  right-click > Edit MS Catalog search to change it");
             }
             else
-                lines.Add("MS Catalog       not searched yet  ·  Check > Catalog, or right-click > Search Catalog for this device");
+                lines.Add("MS Catalog       not searched yet  ·  Check > MS Catalog, or right-click > Search MS Catalog for this device");
             if (v.StatusDetail.Length > 0) { lines.Add(""); lines.Add("Status           " + v.StatusDetail); }
             lines.Add("");
             lines.Add("Hardware IDs     " + string.Join("   ", d.HardwareIds));
@@ -271,6 +279,17 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         RunScan(target);
     }
 
+    private void Rescan()
+    {
+        if (CanAdoptThisPc && System.Windows.MessageBox.Show(
+                $"This library was scanned on {_info!.MachineName}. This PC ({_thisPc.MachineName}) is the same model.\n\n" +
+                $"Rescanning replaces the saved devices and installed versions with this PC's, and the library then follows {_thisPc.MachineName}. " +
+                "The packages in the library are not touched.\n\nUse this PC and rescan now?",
+                "Use this PC for the library", System.Windows.MessageBoxButton.OKCancel, System.Windows.MessageBoxImage.Question) != System.Windows.MessageBoxResult.OK)
+            return;
+        RunScan(_store!.Root);
+    }
+
     private async void RunScan(string libraryPath)
     {
         var previous = _store is not null && _store.Root.Equals(Path.GetFullPath(libraryPath), StringComparison.OrdinalIgnoreCase) ? _store.LoadDevices() : null;
@@ -311,7 +330,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         // Fills in metadata older package.json files lack (fingerprint, per-INF hardware IDs); a one-time cost per package.
         LibraryTidy.Refresh(store);
         var info = store.LoadInfo();
-        status($"Opening {name}: comparing devices, library, Windows Update and Catalog...");
+        status($"Opening {name}: comparing devices, library, Windows Update and MS Catalog...");
         var views = DeviceViewBuilder.Build(store).OrderBy(v => v.Status).ThenBy(v => v.Class).ThenBy(v => v.Device.Name).ThenBy(v => v.Kind).ToList();
         return (info, views);
     }
@@ -336,7 +355,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         }
         Selected = wasSelected is null ? null : Rows.FirstOrDefault(r => KeyOf(r.View) == wasSelected);
         if (_filter == RowFilter.All) Filter = RowFilter.All; else RowsView.Refresh();
-        foreach (var name in new[] { nameof(HasLibrary), nameof(ShowStartPanel), nameof(WindowTitle), nameof(Headline), nameof(Subline), nameof(IsThisPc), nameof(ShowOtherPcBanner),
+        foreach (var name in new[] { nameof(HasLibrary), nameof(ShowStartPanel), nameof(WindowTitle), nameof(Headline), nameof(Subline), nameof(IsThisPc), nameof(CanAdoptThisPc), nameof(ShowOtherPcBanner),
                      nameof(OtherPcBanner), nameof(InstalledHeader), nameof(ChipAll), nameof(ChipAttention), nameof(ChipNewer), nameof(ChipNotInLibrary),
                      nameof(ChipInLibrary), nameof(ChipVendor), nameof(ChipWindows), nameof(ChipFirmware), nameof(ChipExtensions), nameof(Footer), nameof(CanActOnLaptop), nameof(LaptopOnlyReason) })
             Notify(name);

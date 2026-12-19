@@ -12,7 +12,7 @@ public partial class QueryDialog : Window
         var q = row.CatalogQuery;
         DeviceText.Text = $"{row.Name}   ({row.Device.HardwareIds.FirstOrDefault() ?? row.Device.InstanceId})";
         QueryBox.Text = q is { EditedByUser: true } ? q.Query : "";
-        GuessText.Text = "Suggested Catalog searches include " + string.Join("  |  ", CatalogCheckService.GuessQueries(row.Device, target).Take(4));
+        GuessText.Text = "Suggested MS Catalog searches include " + string.Join("  |  ", CatalogCheckService.GuessQueries(row.Device, target).Take(4));
         OutcomeText.Text = q is null ? "Not searched yet."
             : q.LastError.Length > 0 ? $"Last search failed: {q.LastError}"
             : q.Match is { } m ? $"Last search ({q.LastSearchedUtc?.ToLocalTime():yyyy-MM-dd HH:mm}) with '{q.Query}': {q.ResultCount} rows, {q.DetailsRead} details read, {q.DetailsMatched} listed this device; newest {m.Version} ({m.Date:yyyy-MM-dd}){(q.Capped ? " — result list capped at 1000, a newer entry may exist" : "")}"

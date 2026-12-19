@@ -14,12 +14,12 @@ public sealed class ScanServiceTests : IDisposable
         if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);
     }
 
-    private sealed class FakeMachine : IMachineInfo
+    private sealed class FakeMachine(string name = "", string model = "Latitude 3450") : IMachineInfo
     {
         public LibraryInfo Detect() => new()
         {
-            Manufacturer = "Dell", Model = "Latitude 3450", WindowsRelease = "24H2",
-            WindowsBuild = "26100", TargetRelease = "24H2",
+            Manufacturer = "Dell", Model = model, WindowsRelease = "24H2",
+            WindowsBuild = "26100", TargetRelease = "24H2", MachineName = name,
         };
     }
 
@@ -73,6 +73,30 @@ public sealed class ScanServiceTests : IDisposable
         Assert.True(reloaded.Exists);
         Assert.Single(reloaded.LoadDevices());
         Assert.Equal(outcome.WindowsUpdateError, reloaded.LoadLastScan()!.SearchError);
+    }
+
+    [Fact]
+    public void Scan_from_another_computer_of_the_same_model_takes_over_the_library()
+    {
+        var first = new ScanService(new FakeMachine("LAPTOP-A"), new FakePnp(), new FakeWua()).Run(null, _root, _ => { });
+        var other = new LibraryInfo { Model = "latitude 3450", MachineName = "LAPTOP-B" };
+        Assert.True(first.Info.IsSameModel(other));
+        Assert.False(first.Info.IsSameMachine(other));
+
+        var second = new ScanService(new FakeMachine("LAPTOP-B"), new FakePnp(), new FakeWua()).Run(first.Store.Root, _root, _ => { });
+
+        Assert.Equal("LAPTOP-B", second.Store.LoadInfo()!.MachineName);
+        Assert.True(second.Info.IsSameMachine(other));
+    }
+
+    [Fact]
+    public void Scan_from_another_model_does_not_take_over_the_library()
+    {
+        var first = new ScanService(new FakeMachine("LAPTOP-A"), new FakePnp(), new FakeWua()).Run(null, _root, _ => { });
+
+        new ScanService(new FakeMachine("DESKTOP-B", "Precision 5570"), new FakePnp(), new FakeWua()).Run(first.Store.Root, _root, _ => { });
+
+        Assert.Equal("LAPTOP-A", first.Store.LoadInfo()!.MachineName);
     }
 
     [Fact]

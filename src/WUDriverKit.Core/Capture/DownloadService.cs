@@ -30,7 +30,7 @@ public sealed class DownloadService(IWindowsUpdateClient wua, PackageBuilder pac
                 var (package, isNew) = packages.Build(store, PackageSeed.FromOffer(offer, devices), payload);
                 (isNew ? outcome.Added : outcome.AlreadyPresent).Add(package);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 Log.Detail($"download failed for {offer.UpdateId} '{offer.Title}': 0x{ex.HResult:X8} {ex}");
                 outcome.Failed.Add(new DownloadFailure(offer, ex.Message));

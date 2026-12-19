@@ -13,7 +13,7 @@ Report it privately through GitHub: on this repository, open the **Security** ta
 Examples of what counts:
 
 - a way to get a package into a library, or into an exported bundle, that bypasses the signature, catalog or hash checks;
-- path traversal or file overwrite through a crafted INF, CAB, Catalog page or Windows Update response;
+- path traversal or file overwrite through a crafted INF, CAB, MS Catalog page or Windows Update response;
 - anything that runs code with the administrator rights used by the download or install steps.
 
 WUDriverKit talks to Microsoft's public Windows Update and Update Catalog services. Problems in those services themselves should go to the [Microsoft Security Response Center](https://msrc.microsoft.com/).

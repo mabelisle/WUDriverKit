@@ -29,17 +29,22 @@ public sealed partial class MainViewModel
     public RelayCommand EditCatalogQueryCommand { get; private set; } = null!;
     public RelayCommand DownloadFromCatalogCommand { get; private set; } = null!;
     public RelayCommand InstallFromLibraryCommand { get; private set; } = null!;
+    public RelayCommand ExportAssessmentCommand { get; private set; } = null!;
     public RelayCommand ExportBundleCommand { get; private set; } = null!;
+    public RelayCommand ImportFromFolderCommand { get; private set; } = null!;
     public RelayCommand RemoveFromLibraryCommand { get; private set; } = null!;
 
     /// <summary>Set by the window: shows the query dialog for a row and returns (query, searchNow), or null when cancelled.</summary>
     public Func<DeviceView, WindowsTarget, (string Query, bool PreferNewest, bool IgnoreRelease, bool SearchNow)?>? EditQuery { get; set; }
 
+    public Func<InstallPlan, bool>? ConfirmInstall { get; set; }
     public bool IsAdministrator { get; } = Diagnostics.IsAdministrator();
     public bool CanActOnLaptop => HasLibrary && IsThisPc;
 
     /// <summary>Why a laptop-only action is greyed, for tooltips.</summary>
-    public string LaptopOnlyReason => !HasLibrary ? "Open a library first." : IsThisPc ? "" : "Only on the laptop this library was scanned on.";
+    public string LaptopOnlyReason => !HasLibrary ? "Open a library first." : IsThisPc ? ""
+        : CanAdoptThisPc ? "This PC is the same model under another computer name: choose Use this PC in the yellow banner (or File > Rescan this PC) first."
+        : "Only on the laptop this library was scanned on, or another computer of the same model.";
 
     public int ProgressPercent { get => _progressPercent; private set { _progressPercent = value; Notify(); } }
     public string ProgressText { get => _progressText; private set { _progressText = value; Notify(); } }
@@ -54,14 +59,16 @@ public sealed partial class MainViewModel
         SaveFromLaptopCommand = new RelayCommand(p => SaveFromLaptop(Targets(p)), p => CanActOnLaptop && !IsBusy && Targets(p).Count > 0);
         DownloadFromWindowsUpdateCommand = new RelayCommand(p => DownloadFromWindowsUpdate(Targets(p)), p => HasLibrary && !IsBusy && Targets(p).Count > 0);
         RestartElevatedCommand = new RelayCommand(RestartElevated, () => !IsAdministrator && HasLibrary && !IsBusy);
-        StopCommand = new RelayCommand(() => { _cancel?.Cancel(); BusyMessage = "Stopping after the current item..."; Notify(nameof(CanStop)); }, () => CanStop);
+        StopCommand = new RelayCommand(() => { _cancel?.Cancel(); BusyMessage = "Stopping..."; Notify(nameof(CanStop)); }, () => CanStop);
         CheckCatalogAllCommand = new RelayCommand(() => CheckCatalog(CatalogTargets(Rows.Select(r => r.View))), () => HasLibrary && !IsBusy);
         CheckCatalogRowCommand = new RelayCommand(p => CheckCatalog(CatalogTargets(Targets(p))), p => !IsBusy && Targets(p).Count > 0);
         OpenCatalogInBrowserCommand = new RelayCommand(OpenCatalogInBrowser, () => GetCatalogBrowserUri() is not null);
         EditCatalogQueryCommand = new RelayCommand(EditCatalogQuery, () => Selected is not null && !IsBusy);
         DownloadFromCatalogCommand = new RelayCommand(p => DownloadFromCatalog(Targets(p)), p => HasLibrary && !IsBusy && Targets(p).Count > 0);
         InstallFromLibraryCommand = new RelayCommand(p => InstallFromLibrary(Targets(p)), p => CanActOnLaptop && !IsBusy && Targets(p).Any(v => v.Held is not null));
+        ExportAssessmentCommand = new RelayCommand(ExportAssessment, () => HasLibrary && !IsBusy);
         ExportBundleCommand = new RelayCommand(ExportBundle, () => HasLibrary && !IsBusy);
+        ImportFromFolderCommand = new RelayCommand(ImportFromFolder, () => HasLibrary && !IsBusy);
         RemoveFromLibraryCommand = new RelayCommand(p => RemoveFromLibrary(Targets(p)), p => HasLibrary && !IsBusy && Targets(p).Any(v => v.Held is not null));
     }
 
@@ -86,7 +93,7 @@ public sealed partial class MainViewModel
             Log.Info($"Removing {packages.Count} package(s) from the library");
             new LibraryOperations(_store).RemoveFromLibrary(rows);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Log.Error(ex);
             MessageBox.Show(ex.Message + "\n\nDetails were written to " + Log.FilePath, "WUDriverKit", MessageBoxButton.OK, MessageBoxImage.Error);
@@ -95,6 +102,38 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Builds the SCCM bundle from the active packages into a folder the user picks; the import itself stays manual.</summary>
+    private void ImportFromFolder()
+    {
+        if (_store is null) return;
+        var folder = PickFolder?.Invoke("Select the folder that holds the driver (its .inf file, or subfolders with one driver each)");
+        if (folder is null) return;
+        _ = RunAsync($"Importing drivers from {folder}",
+            report => Task.Run(() => new LibraryOperations(_store!).ImportFromFolder(folder, report)),
+            outcome => Finish(outcome));
+    }
+
+    private void ExportAssessment()
+    {
+        if (_store is not { } store) return;
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Save all library rows to a new assessment report", Filter = "HTML report (*.html)|*.html",
+            FileName = $"Driver-assessment-{DateTime.Now:yyyyMMdd-HHmmss}.html", DefaultExt = ".html", OverwritePrompt = false,
+        };
+        if (dialog.ShowDialog() != true) return;
+        var path = dialog.FileName;
+        if (File.Exists(path))
+        {
+            MessageBox.Show("Choose a new name. Existing files are not replaced.", "Export assessment report");
+            return;
+        }
+        _ = RunAsync("Exporting assessment report", report =>
+        {
+            Export.AssessmentReport.Save(store, path, report.Cancel);
+            return Task.FromResult(path);
+        }, saved => Log.Info($"Saved assessment report: {saved}"));
+    }
+
     private void ExportBundle()
     {
         if (_store is null) return;
@@ -119,7 +158,7 @@ public sealed partial class MainViewModel
         rows.Select(v => new CatalogTarget(v.Device, v.Kind)).DistinctBy(t => t.Device.InstanceId + "|" + t.Kind).ToList();
 
     private void CheckCatalog(List<CatalogTarget> targets) =>
-        _ = RunAsync($"Searching the Catalog for {targets.Count} item(s)",
+        _ = RunAsync($"Searching the MS Catalog for {targets.Count} item(s)",
             report => new LibraryOperations(_store!).CheckCatalogAsync(targets, report),
             _ => Load(_store!));
 
@@ -148,24 +187,21 @@ public sealed partial class MainViewModel
         var answer = EditQuery(s.View, _info.Target);
         if (answer is not { } a) return;
         new LibraryOperations(_store!).SetCatalogQuery(s.View.Device, a.Query, a.PreferNewest, s.View.Kind, a.IgnoreRelease);
-        Log.Info(a.Query.Length > 0 ? $"Catalog search string for {s.View.Name} set to '{a.Query}'." : $"Catalog search string for {s.View.Name} cleared; the tool will guess.");
+        Log.Info(a.Query.Length > 0 ? $"MS Catalog search string for {s.View.Name} set to '{a.Query}'." : $"MS Catalog search string for {s.View.Name} cleared; the tool will guess.");
         if (a.SearchNow) CheckCatalog(CatalogTargets([s.View]));
         else Load(_store!);
     }
 
     private void InstallFromLibrary(List<DeviceView> rows)
     {
+        var plan = InstallPlan.For(rows);
+        if (ConfirmInstall?.Invoke(plan) != true || plan.Ready.Count == 0) return;
         if (!IsAdministrator)
         {
-            var answer = MessageBox.Show("Installing drivers needs administrator rights.\n\nRestart WUDriverKit as administrator now? (You will need to check the rows again.)",
-                "Administrator rights needed", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (answer == MessageBoxResult.Yes) RestartElevated();
+            RestartElevated();
             return;
         }
-        var names = string.Join("\n", rows.Where(r => r.Held is not null).Select(r => $"  {r.Name}  \u2192  {r.Held!.Version}"));
-        if (MessageBox.Show($"Install these library drivers on this PC?\n\n{names}\n\nWindows keeps its own ranking: a driver it ranks lower than the current one is staged but not activated. A restart may be needed.",
-                "Install from library", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
-        _ = RunAsync($"Installing {rows.Count} driver(s) from the library",
+        _ = RunAsync($"Installing {plan.PackageCount} package(s) from the library",
             report => Task.Run(() => new LibraryOperations(_store!).InstallFromLibrary(rows, report)),
             outcome =>
             {
@@ -183,7 +219,7 @@ public sealed partial class MainViewModel
     }
 
     private void DownloadFromCatalog(List<DeviceView> rows) =>
-        _ = RunAsync($"Downloading {rows.Count} driver(s) from the Catalog",
+        _ = RunAsync($"Downloading {rows.Count} driver(s) from the MS Catalog",
             report => new LibraryOperations(_store!).FetchFromCatalogAsync(rows, report),
             outcome => Finish(outcome));
 
@@ -277,7 +313,7 @@ public sealed partial class MainViewModel
             // Stop on a check: a half-asked question is not an answer, so nothing was saved.
             Log.Info("Stopped; nothing was saved.");
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Log.Error(ex);
             MessageBox.Show(ex.Message + "\n\nDetails were written to " + Log.FilePath, "WUDriverKit", MessageBoxButton.OK, MessageBoxImage.Error);

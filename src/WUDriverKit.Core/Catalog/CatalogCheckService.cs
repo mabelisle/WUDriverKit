@@ -26,7 +26,8 @@ public sealed class CatalogCheckService(ICatalogClient client, WindowsTarget? ta
     private readonly Dictionary<string, CatalogDetail> _details = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<(string Query, int Page), CatalogPage> _searchPages = [];
     private (string Query, int Page)? _lastAnsweredSearch;
-    private bool _retriedAfterThrottle;
+    /// <summary>Each refusal of the same request in a row doubles the wait, up to this; a longer wait the server itself asks for is still honoured.</summary>
+    internal static readonly TimeSpan LongestThrottleCooldown = TimeSpan.FromMinutes(15);
 
     private sealed class CatalogSearchUnavailableException()
         : Exception("Microsoft Update Catalog is still returning empty pages for a search that worked earlier in this run.");
@@ -39,7 +40,6 @@ public sealed class CatalogCheckService(ICatalogClient client, WindowsTarget? ta
     {
         _searchPages.Clear();
         _lastAnsweredSearch = null;
-        _retriedAfterThrottle = false;
 
         // Decide what will be searched before searching anything, so the counter runs over the searched rows only.
         var searchable = new List<(DeviceRecord Device, string Kind, CatalogQuery? Previous, IReadOnlyList<string> Guesses)>();
@@ -55,14 +55,14 @@ public sealed class CatalogCheckService(ICatalogClient client, WindowsTarget? ta
             searchable.Add((device, kind, previous, guesses));
         }
         if (searchable.Count < targets.Count)
-            Log.Info($"Catalog: searching {searchable.Count} of {targets.Count} rows; the rest have no ID or name to search for.");
+            Log.Info($"MS Catalog: searching {searchable.Count} of {targets.Count} rows; the rest have no ID or name to search for.");
 
         var results = new List<CatalogQuery>();
         for (var i = 0; i < searchable.Count; i++)
         {
             if (report.Cancel.IsCancellationRequested) break;
             var (device, kind, previous, guesses) = searchable[i];
-            report.Status($"[{i + 1}/{searchable.Count}] Catalog: {device.Name}{(kind == "Extension" ? " (extension)" : "")}");
+            report.Status($"[{i + 1}/{searchable.Count}] MS Catalog: {device.Name}{(kind == "Extension" ? " (extension)" : "")}");
             try
             {
                 results.Add(await CheckOneAsync(device, kind, previous, guesses, report));
@@ -74,7 +74,7 @@ public sealed class CatalogCheckService(ICatalogClient client, WindowsTarget? ta
             catch (Exception ex) when (ex is CatalogSearchUnavailableException or CatalogThrottledException)
             {
                 var remaining = searchable.Count - i;
-                report.Status($"Catalog check stopped. {ex.Message} Completed results are kept. {remaining} of {searchable.Count} items still need a Catalog check.");
+                report.Status($"MS Catalog check stopped. {ex.Message} Completed results are kept. {remaining} of {searchable.Count} items still need an MS Catalog check.");
                 break;
             }
         }
@@ -90,7 +90,6 @@ public sealed class CatalogCheckService(ICatalogClient client, WindowsTarget? ta
     {
         _searchPages.Clear();
         _lastAnsweredSearch = null;
-        _retriedAfterThrottle = false;
         return CheckOneAsync(device, kind, previous, queries, report: null);
     }
 
@@ -145,7 +144,7 @@ public sealed class CatalogCheckService(ICatalogClient client, WindowsTarget? ta
                 {
                     Log.Detail($"catalog '{query}': empty page after retry");
                     if (record.EditedByUser)
-                        throw new CatalogFormatException($"The Catalog returned an empty page for '{query}' after retrying. Try again later or use plain ASCII without braces.");
+                        throw new CatalogFormatException($"The MS Catalog returned an empty page for '{query}' after retrying. Try again later or use plain ASCII without braces.");
                     continue;
                 }
                 recognisedPages++;
@@ -167,7 +166,7 @@ public sealed class CatalogCheckService(ICatalogClient client, WindowsTarget? ta
                     }
                     page = await SearchAsync(query, pagesRead++, report, cancel);
                     if (page.Empty)
-                        throw new CatalogFormatException($"The Catalog returned an empty page for '{query}' on page {pagesRead} after retrying.");
+                        throw new CatalogFormatException($"The MS Catalog returned an empty page for '{query}' on page {pagesRead} after retrying.");
                     (drivers, otherProduct) = Candidates(page, releaseFilter);
                     record = record with { ResultCount = record.ResultCount + page.Results.Count, NewerReleaseRows = record.NewerReleaseRows + otherProduct };
                     Log.Detail($"catalog '{query}' page {page.PageNumber}: {drivers.Count} drivers{(otherProduct > 0 ? $", {otherProduct} for a newer Windows release left out" : "")}");
@@ -247,7 +246,7 @@ public sealed class CatalogCheckService(ICatalogClient client, WindowsTarget? ta
             }
             // Every guess answered with the empty shell page: the Catalog was never really asked.
             if (recognisedPages == 0 && queriesUsed.Count > 0)
-                throw new CatalogFormatException("The Catalog returned an empty page for every search string after retrying. Try again later or edit the Catalog search.");
+                throw new CatalogFormatException("The MS Catalog returned an empty page for every search string after retrying. Try again later or edit the MS Catalog search.");
             // No match out of a truncated list is not "no match": the entry may sit in the part that was cut off.
             if (best is null) record = record with { Query = string.Join("  |  ", queriesUsed), Capped = anyCapped };
             // Nor is one out of pages left unread after nothing but newer-release entries.
@@ -340,7 +339,7 @@ public sealed class CatalogCheckService(ICatalogClient client, WindowsTarget? ta
             // Some terms consistently return an empty shell. Confirm a run-wide problem with a search that answered earlier.
             if (result.Empty && _lastAnsweredSearch is { } answered && (await RequestSearchPageAsync(answered, report, cancel)).Empty)
             {
-                report?.Status($"Catalog is returning empty pages for a previously working search. Waiting {CatalogRecoveryDelay.TotalSeconds:g} seconds before retrying.");
+                report?.Status($"MS Catalog is returning empty pages for a previously working search. Waiting {CatalogRecoveryDelay.TotalSeconds:g} seconds before retrying.");
                 await Task.Delay(CatalogRecoveryDelay, cancel);
                 if ((await RequestSearchPageAsync(answered, report, cancel)).Empty)
                     throw new CatalogSearchUnavailableException();
@@ -371,18 +370,27 @@ public sealed class CatalogCheckService(ICatalogClient client, WindowsTarget? ta
 
     private async Task<T> RequestAsync<T>(Func<Task<T>> request, OperationReporter? report, CancellationToken cancel)
     {
-        cancel.ThrowIfCancellationRequested();
-        try
+        // The limit is not an answer and not a failure: wait it out and ask again, as often as it takes (the user's
+        // rule, 2026-12-07; a run used to give up at the second limit and leave the remaining rows unsearched). Only
+        // Stop ends the wait. A request refused again right after its wait gets a longer one.
+        for (var refusals = 1; ; refusals++)
         {
-            return await request();
-        }
-        catch (CatalogThrottledException ex) when (report is not null && !_retriedAfterThrottle)
-        {
-            _retriedAfterThrottle = true;
-            var cooldown = ex.Cooldown(ThrottleCooldown);
-            report.Status($"Microsoft Update Catalog is limiting search requests. Pausing for {Math.Ceiling(cooldown.TotalSeconds)} seconds, then retrying once.");
-            await Task.Delay(cooldown, cancel);
-            return await request();
+            cancel.ThrowIfCancellationRequested();
+            try
+            {
+                return await request();
+            }
+            catch (CatalogThrottledException ex) when (report is not null)
+            {
+                // Never shorter than what the server asked for: the ceiling limits the doubling only.
+                var asked = ex.Cooldown(ThrottleCooldown);
+                var cooldown = asked;
+                for (var i = 1; i < refusals && cooldown < LongestThrottleCooldown; i++) cooldown += cooldown;
+                if (cooldown > LongestThrottleCooldown) cooldown = asked > LongestThrottleCooldown ? asked : LongestThrottleCooldown;
+                report.Status($"Microsoft Update Catalog is limiting search requests{(refusals > 1 ? $" ({refusals} times in a row)" : "")}. " +
+                              $"Waiting {Math.Ceiling(cooldown.TotalSeconds)} seconds, then resuming; Stop ends the check and keeps the completed results.");
+                await Task.Delay(cooldown, cancel);
+            }
         }
     }
 

@@ -94,7 +94,7 @@ public sealed class LibraryOperations(LibraryStore store)
         store.SaveCatalogQueries(merged);
         var matched = updated.Count(q => q.Match is not null);
         var failed = updated.Count(q => q.LastError.Length > 0);
-        report.Status($"Catalog: {updated.Count} item(s) searched, {matched} matched, {updated.Count - matched - failed} without a match, {failed} failed." +
+        report.Status($"MS Catalog: {updated.Count} item(s) searched, {matched} matched, {updated.Count - matched - failed} without a match, {failed} failed." +
                       (report.Cancel.IsCancellationRequested ? " Stopped by you; results so far are kept." : ""));
         return merged;
     }
@@ -133,7 +133,7 @@ public sealed class LibraryOperations(LibraryStore store)
         {
             // Extension rows of one device share the device's Catalog search; the match belongs to the row that shows it.
             var match = row.Catalog is null ? null : row.CatalogQuery?.Match;
-            if (match is null) skipped.Add($"{row.Name}: no Catalog match yet (Check > Catalog, or right-click > Search Catalog for this device)");
+            if (match is null) skipped.Add($"{row.Name}: no MS Catalog match yet (Check > MS Catalog, or right-click > Search MS Catalog for this device)");
             else if (row.Held is not null && row.Held.UpdateIds.Contains(match.UpdateId, StringComparer.OrdinalIgnoreCase))
                 skipped.Add($"{row.Name}: the library already holds {match.Version}");
             else ready.Add(row);
@@ -203,17 +203,9 @@ public sealed class LibraryOperations(LibraryStore store)
     /// <summary>On the laptop itself, with admin rights: installs the rows' library packages with pnputil, then rereads the devices.</summary>
     public (List<InstallResult> Results, List<string> Skipped) InstallFromLibrary(IReadOnlyList<DeviceView> rows, OperationReporter report)
     {
-        var ready = new List<DeviceView>();
-        var skipped = new List<string>();
-        foreach (var row in rows)
-        {
-            if (row.Held is null) skipped.Add($"{row.Name}: nothing in the library for it");
-            else if (row.Installed is not null && !row.Library!.IsNewerThan(row.Installed))
-                skipped.Add($"{row.Name}: the laptop already runs {row.Installed.Version}, not older than the library's {row.Library.Version}");
-            else ready.Add(row);
-        }
-        var results = ready.Count == 0 ? [] : new InstallService(new PnpInventory()).Install(store, ready, report);
-        return (results, skipped);
+        var plan = InstallPlan.For(rows);
+        var results = plan.Ready.Count == 0 ? [] : new InstallService(new PnpInventory()).Install(store, plan.Ready, report);
+        return (results, plan.Skipped.ToList());
     }
 
     /// <summary>
@@ -231,6 +223,13 @@ public sealed class LibraryOperations(LibraryStore store)
             removed.Add(package);
         }
         return (removed, skipped);
+    }
+
+    /// <summary>From any PC: adds the drivers found in a folder the user chose (an extracted vendor download).</summary>
+    public ActionOutcome ImportFromFolder(string folder, OperationReporter report)
+    {
+        var outcome = new ImportService(Packages).Run(store, folder, report.Status, report.Cancel);
+        return outcome with { Retired = Tidy(report) };
     }
 
     /// <summary>On the laptop itself: copies the rows' installed drivers out of the driver store.</summary>
@@ -256,7 +255,7 @@ public sealed class LibraryOperations(LibraryStore store)
 
         List<DriverHistoryEntry> history;
         try { history = new WuaClient().GetUpdateHistory(); }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Log.Detail("update history unavailable: " + ex);
             history = [];

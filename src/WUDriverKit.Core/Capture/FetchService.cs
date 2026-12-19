@@ -36,7 +36,7 @@ public sealed class FetchService(IDriverPublisher publisher, PackageBuilder pack
                 var (package, isNew) = packages.Build(store, SeedFor(driver, group.Select(r => r.InstanceId), devices), payload);
                 (isNew ? outcome.Added : outcome.AlreadyPresent).Add(package);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 Log.Detail($"fetch failed for {driver.UpdateId} '{driver.Title}': {ex}");
                 outcome.Failed.Add(new FetchFailure(group.First(), ex.Message));

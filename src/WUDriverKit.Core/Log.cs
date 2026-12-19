@@ -36,8 +36,8 @@ public static class Log
         lock (Gate)
         {
             try { File.AppendAllText(FilePath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {level} {message}{Environment.NewLine}"); }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
+            catch (IOException) { /* a log line that cannot be written must never fail the operation being logged */ }
+            catch (UnauthorizedAccessException) { /* same: logging is best effort */ }
         }
     }
 
@@ -45,7 +45,7 @@ public static class Log
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "Logs");
         try { Directory.CreateDirectory(folder); }
-        catch (Exception) { folder = Path.GetTempPath(); }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { folder = Path.GetTempPath(); }
         return Path.Combine(folder, $"WUDriverKit-{DateTime.Now:yyyyMMdd-HHmmss}.log");
     }
 }

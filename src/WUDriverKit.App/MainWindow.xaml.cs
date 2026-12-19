@@ -18,6 +18,7 @@ public partial class MainWindow : Window
         FitToScreen();
         DataContext = _vm;
         _vm.PickFolder = PickFolder;
+        _vm.ConfirmInstall = plan => new InstallPreview(plan, _vm.IsAdministrator) { Owner = this }.ShowDialog() == true;
         _vm.Remember = LastLibrary.Write;
         _vm.EditQuery = (row, target) =>
         {
@@ -153,7 +154,7 @@ public partial class MainWindow : Window
                 Directory.CreateDirectory(Path.GetDirectoryName(File_)!);
                 File.WriteAllText(File_, path);
             }
-            catch (IOException) { }
+            catch (IOException) { /* remembering the last library is a convenience; the app works without it */ }
         }
     }
 }

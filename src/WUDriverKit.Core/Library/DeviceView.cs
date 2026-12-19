@@ -75,9 +75,23 @@ public sealed record DeviceView
     public CatalogQuery? CatalogQuery { get; init; }
 
     public DeviceStatus Status { get; init; }
+    public string StatusLabel => Status switch
+    {
+        DeviceStatus.NewerOnWindowsUpdate => "newer on Windows Update",
+        DeviceStatus.NewerOnCatalog => "newer on MS Catalog",
+        DeviceStatus.NewerInLibrary => "newer in library",
+        DeviceStatus.NotInLibrary => "not in library",
+        DeviceStatus.UpToDate => "up to date",
+        DeviceStatus.ComesWithWindows => "comes with Windows",
+        DeviceStatus.NoDriver => "no driver",
+        DeviceStatus.CheckFailed => "check failed",
+        _ => "",
+    };
+    public bool NeedsAttention => Status is DeviceStatus.NewerOnWindowsUpdate or DeviceStatus.NewerOnCatalog
+        or DeviceStatus.NewerInLibrary or DeviceStatus.NotInLibrary or DeviceStatus.NoDriver or DeviceStatus.CheckFailed;
     public string StatusDetail { get; init; } = "";
 
-    /// <summary>Laptop, WindowsUpdate or Catalog; empty when nothing is held.</summary>
+    /// <summary>Laptop, WindowsUpdate, Catalog or Folder (imported); empty when nothing is held.</summary>
     public string HeldSource => Held?.Source ?? "";
 
     /// <summary>
@@ -345,14 +359,14 @@ public static class DeviceViewBuilder
         {
             var fromCatalog = catNewer && (!wuNewer || catalog!.IsNewerThan(published));
             var best = fromCatalog ? catalog! : published!;
-            var source = fromCatalog ? "the Catalog lists" : "Windows Update publishes";
+            var source = fromCatalog ? "the MS Catalog lists" : "Windows Update publishes";
             return held is null
                 ? (DeviceStatus.NotInLibrary, $"{source} {best.Version}")
                 : (fromCatalog ? DeviceStatus.NewerOnCatalog : DeviceStatus.NewerOnWindowsUpdate, $"{library!.Version} in library, {source} {best.Version}");
         }
 
         if (query is { LastError.Length: > 0 } && catalog is null)
-            return (DeviceStatus.CheckFailed, "Catalog: " + query.LastError);
+            return (DeviceStatus.CheckFailed, "MS Catalog: " + query.LastError);
 
         // No match out of a list the Catalog cut at 1000 is not "nothing there": the cut is made before sorting, so the
         // entry can sit in the part that was dropped. "USB\VID_0BDA&PID_8153" found nothing for a dock's network adapter;
@@ -360,7 +374,7 @@ public static class DeviceViewBuilder
         // Only for a string the user typed: the tool's own guesses run from narrow to broad, and a cut broad one after
         // an uncut narrow one that matched nothing is the expected end of that list, not a doubt.
         if (query is { EditedByUser: true } && CappedWithoutMatch(device, query) is { } hint && catalog is null)
-            return (DeviceStatus.CheckFailed, "Catalog: " + hint);
+            return (DeviceStatus.CheckFailed, "MS Catalog: " + hint);
 
         if (held is null)
             return comesWithWindows ? (DeviceStatus.ComesWithWindows, device.DriverInf.Length == 0 ? "no driver loaded and Windows reports no problem" : "")

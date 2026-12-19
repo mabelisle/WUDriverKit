@@ -77,7 +77,7 @@ public sealed class CollectService(PackageBuilder packages)
                 var (package, isNew) = packages.Build(store, SeedFor(candidate, history), candidate.Package.Folder);
                 (isNew ? outcome.Added : outcome.AlreadyPresent).Add(package);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 Log.Detail($"collect failed for {candidate.Package.OemInf} ({inf.FileName}): {ex}");
                 outcome.Failed.Add(new CollectFailure(candidate, ex.Message));
