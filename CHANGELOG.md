@@ -6,6 +6,8 @@ Each release's section becomes its GitHub Release notes, so add it before pushin
 
 ## [Unreleased]
 
+## [0.3.0]
+
 ### Added
 
 - Save a standalone HTML assessment of all device and extension rows, including problem codes and incomplete checks (File > Export assessment report, CLI `report --to <new-file.html>`).
@@ -63,7 +65,8 @@ First public release.
 - Supersedence: older packages moved to `History\Superseded`, never deleted. Remove from library moves a package to `History\Removed`.
 - SCCM bundle export with `Drivers.html`, `Drivers.csv`, an ADD / REMOVE / KEEP list against the previous export and a SHA-256 `manifest.json`; `verify` checks a copied bundle.
 
-[Unreleased]: https://github.com/mabelisle/WUDriverKit/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/mabelisle/WUDriverKit/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/mabelisle/WUDriverKit/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/mabelisle/WUDriverKit/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/mabelisle/WUDriverKit/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/mabelisle/WUDriverKit/releases/tag/v0.2.0
