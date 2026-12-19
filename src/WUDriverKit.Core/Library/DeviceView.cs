@@ -75,6 +75,20 @@ public sealed record DeviceView
     public CatalogQuery? CatalogQuery { get; init; }
 
     public DeviceStatus Status { get; init; }
+    public string StatusLabel => Status switch
+    {
+        DeviceStatus.NewerOnWindowsUpdate => "newer on Windows Update",
+        DeviceStatus.NewerOnCatalog => "newer on MS Catalog",
+        DeviceStatus.NewerInLibrary => "newer in library",
+        DeviceStatus.NotInLibrary => "not in library",
+        DeviceStatus.UpToDate => "up to date",
+        DeviceStatus.ComesWithWindows => "comes with Windows",
+        DeviceStatus.NoDriver => "no driver",
+        DeviceStatus.CheckFailed => "check failed",
+        _ => "",
+    };
+    public bool NeedsAttention => Status is DeviceStatus.NewerOnWindowsUpdate or DeviceStatus.NewerOnCatalog
+        or DeviceStatus.NewerInLibrary or DeviceStatus.NotInLibrary or DeviceStatus.NoDriver or DeviceStatus.CheckFailed;
     public string StatusDetail { get; init; } = "";
 
     /// <summary>Laptop, WindowsUpdate, Catalog or Folder (imported); empty when nothing is held.</summary>

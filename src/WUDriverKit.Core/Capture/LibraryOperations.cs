@@ -203,17 +203,9 @@ public sealed class LibraryOperations(LibraryStore store)
     /// <summary>On the laptop itself, with admin rights: installs the rows' library packages with pnputil, then rereads the devices.</summary>
     public (List<InstallResult> Results, List<string> Skipped) InstallFromLibrary(IReadOnlyList<DeviceView> rows, OperationReporter report)
     {
-        var ready = new List<DeviceView>();
-        var skipped = new List<string>();
-        foreach (var row in rows)
-        {
-            if (row.Held is null) skipped.Add($"{row.Name}: nothing in the library for it");
-            else if (row.Installed is not null && !row.Library!.IsNewerThan(row.Installed))
-                skipped.Add($"{row.Name}: the laptop already runs {row.Installed.Version}, not older than the library's {row.Library.Version}");
-            else ready.Add(row);
-        }
-        var results = ready.Count == 0 ? [] : new InstallService(new PnpInventory()).Install(store, ready, report);
-        return (results, skipped);
+        var plan = InstallPlan.For(rows);
+        var results = plan.Ready.Count == 0 ? [] : new InstallService(new PnpInventory()).Install(store, plan.Ready, report);
+        return (results, plan.Skipped.ToList());
     }
 
     /// <summary>

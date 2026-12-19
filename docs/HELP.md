@@ -76,6 +76,18 @@ Click a row checkbox, then hold Shift and click another checkbox to check or unc
 
 After every download the library is tidied: a package that another package fully replaces (same INFs, same or newer, same hardware) is moved to `History\Superseded`. Nothing is ever deleted.
 
+## Assessment report
+
+Choose **File > Export assessment report** or run `WUDriverKit.Cli.exe report --library <path> --to <new-file.html>`. Use a new filename in an existing folder. The report includes all saved device and extension rows, regardless of filters or checkboxes. Open it in a browser to read or print it. Review the device names and error messages before sharing it.
+
+The report uses saved scan and check results. It flags problem codes, failed searches and capped MS Catalog results. It does not go online, verify package files or create an SCCM bundle. A missing offer does not prove that a driver is current.
+
+## Review before installing
+
+**Install from library** opens a preview on the reference PC. Check the version changes, package folders and skipped rows. The preview flags less than 2 GiB available on the Windows drive and checks Windows Update and Component Based Servicing for a pending restart. These are advisories, not an estimate of space needed or a guarantee that no restart is pending.
+
+Cancel to leave the PC untouched. If you reopen as administrator, reselect the rows and review again. Only **Install** in the elevated preview starts installation. Every INF in each selected package is processed, so other matching devices can be affected.
+
 ## Working on another PC
 
 Copy the whole library folder (or keep it on a USB drive or a share) and open it with **File > Open library**. A yellow banner says the library belongs to another PC. Checks and downloads work as usual; rescan, save from laptop and install are unavailable because they need the laptop.
@@ -102,4 +114,4 @@ Each folder under `Drivers` and `Firmware` is one complete, signed driver packag
 
 ## Command line
 
-`WUDriverKit.Cli.exe` offers the same engine for scripts and diagnostics. Run it without arguments for a menu, or with `help` for the verbs: `scan`, `download`, `collect`, `check [--fetch] [--device <text>]`, `catalog`, `rows`, `tidy`, `inf`, `probe-download`. All verbs accept `--library <path>`.
+`WUDriverKit.Cli.exe` offers the same engine for scripts and diagnostics. Run it without arguments for a menu, or with `help` for the verbs: `scan`, `download`, `collect`, `check [--fetch] [--device <text>]`, `catalog`, `rows`, `report --to <new-file.html>`, `tidy`, `inf`, `probe-download`. All verbs accept `--library <path>`.

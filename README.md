@@ -82,7 +82,7 @@ Code signing of the release executables is being set up with free code signing p
 1. Copy the extracted folder to the reference laptop, run `WUDriverKit.exe` and choose **New library from this PC**. Offline is fine, and better: see the help.
 2. On an online PC, open the library, **Check > Windows Update (all devices)**, tick rows, **Download checked from Windows Update**.
 3. Optionally **Check > MS Catalog** and download what is newer there.
-4. On the laptop, as administrator: **Install checked from library**, then rescan and see what Windows Update still offers.
+4. On the laptop, as administrator: **Install checked from library**, review the package list, disk space and restart advisories before confirming, then rescan and see what Windows Update still offers.
 5. Import the folders under `Drivers` and `Firmware` into SCCM.
 
 The full guide is in [docs/HELP.md](docs/HELP.md), also available in the app under **Help** (F1).
@@ -101,6 +101,7 @@ WUDriverKit.Cli.exe <verb> [--library <path>]
 | `check [--fetch] [--all] [--device <text>] [--verbose]` | no | From any online PC: what Windows Update publishes for the saved hardware IDs, compared with the library; `--fetch` downloads |
 | `catalog [--device <text>] [--query <q>] [--fetch]` | no | Search the Update Catalog for the library's devices |
 | `import <folder>` | no | Add the drivers found in a folder (an extracted vendor download) that serve the library's devices |
+| `report --to <new-file.html>` | no | Save the full assessment from a library without going online or copying packages (File > Export assessment report) |
 | `rows` | no | The app's rows as text |
 | `tidy` | no | Retire superseded packages |
 | `inf <file-or-folder>` | no | What the INF parser reads, missing files, signature check |

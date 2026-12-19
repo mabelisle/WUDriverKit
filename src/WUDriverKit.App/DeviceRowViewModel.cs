@@ -54,18 +54,7 @@ public sealed class DeviceRowViewModel(DeviceView view) : INotifyPropertyChanged
     public string Catalog => (View.CatalogQuery is { EditedByUser: true } ? "\u270E " : "")
         + (View.CatalogQuery is { LastError.Length: > 0 } && View.Catalog is null ? "! search failed" : Cell(View.Catalog))
         + (View.CatalogQuery is { Capped: true } && View.Catalog is not null ? " ?" : "");
-    public string Status => View.Status switch
-    {
-        DeviceStatus.NewerOnWindowsUpdate => "newer on Windows Update",
-        DeviceStatus.NewerOnCatalog => "newer on MS Catalog",
-        DeviceStatus.NewerInLibrary => "newer in library",
-        DeviceStatus.NotInLibrary => "not in library",
-        DeviceStatus.UpToDate => "up to date",
-        DeviceStatus.ComesWithWindows => "comes with Windows",
-        DeviceStatus.NoDriver => "no driver",
-        DeviceStatus.CheckFailed => "check failed",
-        _ => "",
-    };
+    public string Status => View.StatusLabel;
     public string StatusColor => View.Status switch
     {
         DeviceStatus.NewerOnWindowsUpdate or DeviceStatus.NewerOnCatalog => "#256B1F",
@@ -76,8 +65,7 @@ public sealed class DeviceRowViewModel(DeviceView view) : INotifyPropertyChanged
     };
     public string StatusDetail => View.StatusDetail;
 
-    public bool NeedsAttention => View.Status is DeviceStatus.NewerOnWindowsUpdate or DeviceStatus.NewerOnCatalog
-        or DeviceStatus.NewerInLibrary or DeviceStatus.NotInLibrary or DeviceStatus.NoDriver or DeviceStatus.CheckFailed;
+    public bool NeedsAttention => View.NeedsAttention;
     public bool IsFirmware => View.Class.Equals("Firmware", StringComparison.OrdinalIgnoreCase) || View.Held?.IsFirmware == true;
 
     public bool Matches(string search) =>

@@ -90,6 +90,11 @@ public static class Program
                 return ProbeDownload();
             case "inf" when args.Length > 0:
                 return InspectInfs(args[0]);
+            case "report":
+                var path = Option(args, "--to") ?? throw new InvalidOperationException("Specify --to <new-file.html>.");
+                AssessmentReport.Save(new LibraryStore(Option(args, "--library") ?? FindOnlyLibrary()), path);
+                Log.Info($"Saved assessment report: {Path.GetFullPath(path)}");
+                return 0;
             case "rows":
                 return Rows(Option(args, "--library"));
             case "import" when args.Length > 0:
@@ -118,6 +123,7 @@ public static class Program
                 Console.WriteLine("  remove <text>                take the one package whose folder name contains <text> out of the library (moved to History\\Removed)");
                 Console.WriteLine("  export [--to <folder>]       build the SCCM bundle: one folder per package, index, ADD/REMOVE/KEEP list, manifest");
                 Console.WriteLine("  verify <bundle folder>       check a copied bundle: every file against the manifest, every package as Windows will");
+                Console.WriteLine("  report --to <new-file.html>  save all rows and check results without copying packages or going online");
                 Console.WriteLine("  rows                         the desktop app's rows as text");
                 Console.WriteLine("  tidy                         retire packages a newer one fully replaces");
                 Console.WriteLine("  inf <file-or-folder>         what the INF parser reads, missing files, signature check");

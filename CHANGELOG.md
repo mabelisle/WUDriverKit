@@ -8,6 +8,8 @@ Each release's section becomes its GitHub Release notes, so add it before pushin
 
 ### Added
 
+- Save a standalone HTML assessment of all device and extension rows, including problem codes and incomplete checks (File > Export assessment report, CLI `report --to <new-file.html>`).
+- Review package counts, matching INF versions, skipped rows, system drive space and pending restart indicators before installing from the library.
 - Import a driver you already have on disk: File > Import driver from folder (CLI `import <folder>`). Every folder with an INF under the chosen one is verified like a download; drivers for none of the library's devices are skipped.
 - Use a library on another computer of the same model: the banner offers "Use this PC", which rescans it so the library follows that computer name and save and install work there. `scan --library <path>` does the same from the CLI.
 - Stop a running check or download with the Esc key or Check > Stop the running check or download, as well as the Stop button.

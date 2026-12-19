@@ -18,6 +18,7 @@ public partial class MainWindow : Window
         FitToScreen();
         DataContext = _vm;
         _vm.PickFolder = PickFolder;
+        _vm.ConfirmInstall = plan => new InstallPreview(plan, _vm.IsAdministrator) { Owner = this }.ShowDialog() == true;
         _vm.Remember = LastLibrary.Write;
         _vm.EditQuery = (row, target) =>
         {

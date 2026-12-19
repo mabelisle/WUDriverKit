@@ -29,6 +29,7 @@ public sealed partial class MainViewModel
     public RelayCommand EditCatalogQueryCommand { get; private set; } = null!;
     public RelayCommand DownloadFromCatalogCommand { get; private set; } = null!;
     public RelayCommand InstallFromLibraryCommand { get; private set; } = null!;
+    public RelayCommand ExportAssessmentCommand { get; private set; } = null!;
     public RelayCommand ExportBundleCommand { get; private set; } = null!;
     public RelayCommand ImportFromFolderCommand { get; private set; } = null!;
     public RelayCommand RemoveFromLibraryCommand { get; private set; } = null!;
@@ -36,6 +37,7 @@ public sealed partial class MainViewModel
     /// <summary>Set by the window: shows the query dialog for a row and returns (query, searchNow), or null when cancelled.</summary>
     public Func<DeviceView, WindowsTarget, (string Query, bool PreferNewest, bool IgnoreRelease, bool SearchNow)?>? EditQuery { get; set; }
 
+    public Func<InstallPlan, bool>? ConfirmInstall { get; set; }
     public bool IsAdministrator { get; } = Diagnostics.IsAdministrator();
     public bool CanActOnLaptop => HasLibrary && IsThisPc;
 
@@ -64,6 +66,7 @@ public sealed partial class MainViewModel
         EditCatalogQueryCommand = new RelayCommand(EditCatalogQuery, () => Selected is not null && !IsBusy);
         DownloadFromCatalogCommand = new RelayCommand(p => DownloadFromCatalog(Targets(p)), p => HasLibrary && !IsBusy && Targets(p).Count > 0);
         InstallFromLibraryCommand = new RelayCommand(p => InstallFromLibrary(Targets(p)), p => CanActOnLaptop && !IsBusy && Targets(p).Any(v => v.Held is not null));
+        ExportAssessmentCommand = new RelayCommand(ExportAssessment, () => HasLibrary && !IsBusy);
         ExportBundleCommand = new RelayCommand(ExportBundle, () => HasLibrary && !IsBusy);
         ImportFromFolderCommand = new RelayCommand(ImportFromFolder, () => HasLibrary && !IsBusy);
         RemoveFromLibraryCommand = new RelayCommand(p => RemoveFromLibrary(Targets(p)), p => HasLibrary && !IsBusy && Targets(p).Any(v => v.Held is not null));
@@ -107,6 +110,28 @@ public sealed partial class MainViewModel
         _ = RunAsync($"Importing drivers from {folder}",
             report => Task.Run(() => new LibraryOperations(_store!).ImportFromFolder(folder, report)),
             outcome => Finish(outcome));
+    }
+
+    private void ExportAssessment()
+    {
+        if (_store is not { } store) return;
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Save all library rows to a new assessment report", Filter = "HTML report (*.html)|*.html",
+            FileName = $"Driver-assessment-{DateTime.Now:yyyyMMdd-HHmmss}.html", DefaultExt = ".html", OverwritePrompt = false,
+        };
+        if (dialog.ShowDialog() != true) return;
+        var path = dialog.FileName;
+        if (File.Exists(path))
+        {
+            MessageBox.Show("Choose a new name. Existing files are not replaced.", "Export assessment report");
+            return;
+        }
+        _ = RunAsync("Exporting assessment report", report =>
+        {
+            Export.AssessmentReport.Save(store, path, report.Cancel);
+            return Task.FromResult(path);
+        }, saved => Log.Info($"Saved assessment report: {saved}"));
     }
 
     private void ExportBundle()
@@ -169,17 +194,14 @@ public sealed partial class MainViewModel
 
     private void InstallFromLibrary(List<DeviceView> rows)
     {
+        var plan = InstallPlan.For(rows);
+        if (ConfirmInstall?.Invoke(plan) != true || plan.Ready.Count == 0) return;
         if (!IsAdministrator)
         {
-            var answer = MessageBox.Show("Installing drivers needs administrator rights.\n\nRestart WUDriverKit as administrator now? (You will need to check the rows again.)",
-                "Administrator rights needed", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (answer == MessageBoxResult.Yes) RestartElevated();
+            RestartElevated();
             return;
         }
-        var names = string.Join("\n", rows.Where(r => r.Held is not null).Select(r => $"  {r.Name}  \u2192  {r.Held!.Version}"));
-        if (MessageBox.Show($"Install these library drivers on this PC?\n\n{names}\n\nWindows keeps its own ranking: a driver it ranks lower than the current one is staged but not activated. A restart may be needed.",
-                "Install from library", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
-        _ = RunAsync($"Installing {rows.Count} driver(s) from the library",
+        _ = RunAsync($"Installing {plan.PackageCount} package(s) from the library",
             report => Task.Run(() => new LibraryOperations(_store!).InstallFromLibrary(rows, report)),
             outcome =>
             {
